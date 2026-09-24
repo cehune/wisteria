@@ -160,6 +160,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
     MTL::Buffer* vb = pool.vertexBuffer();
     MTL::Buffer* ib = pool.indexBuffer();
     uint32_t numLights = _scene->numLights();
+    float envRadiance = _scene->environment().radiance;
 
     // run the kernel function per pixel per thread, (makes as many threads as pixels)
     NS::UInteger tw = _pso->threadExecutionWidth();
@@ -207,6 +208,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         // at 8, so the kernel gates all light reads on numLights > 0.
         if (_scene->lightBuffer()) enc->setBuffer(_scene->lightBuffer(), 0, 8);
         enc->setBytes(&numLights, sizeof(uint32_t), 9);
+        enc->setBytes(&envRadiance, sizeof(float), 10);
 
         enc->dispatchThreads(threadsPerGrid, threadsPerGroup);
         enc->endEncoding();

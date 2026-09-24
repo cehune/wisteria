@@ -28,10 +28,10 @@ constant int kIntegratorMode = INTEGRATOR_MIS;
 constant uint kMaxDepth   = 32;
 constant uint kMinRRDepth = 3;
 
-// Constant/gradient environment light — the only emitter for now.
-// Flatten to a constant Spectrum(x) for the white-furnace test.
-inline Spectrum env_radiance(float3 d) {
-    return Spectrum(0.0f);   // enclosed Cornell box: no environment light
+// Constant environment light
+// TODO: add HDRI
+inline Spectrum env_radiance(float radiance) {
+    return Spectrum(radiance);
 }
 
 // linear HDR -> sRGB for the 8-bit display target. Accumulation stays linear;
@@ -56,6 +56,7 @@ kernel void raytrace_kernel(
     const device Material*                materials    [[buffer(7)]],
     const device Light*                   lights       [[buffer(8)]],
     constant uint&                        numLights    [[buffer(9)]],
+    constant float&                       envRadiance  [[buffer(10)]],
     uint2                                 gid          [[thread_position_in_grid]])
 {
     uint W = outTex.get_width();
@@ -92,7 +93,7 @@ kernel void raytrace_kernel(
     for (uint depth = 0; depth < kMaxDepth; ++depth) {
         auto hit = isect.intersect(r, accel);
         if (hit.type != intersection_type::triangle) {
-            L += throughput * env_radiance(r.direction);   // ray escaped to the sky
+            L += throughput * env_radiance(envRadiance);   // ray escaped to the sky
             break;
         }
 
