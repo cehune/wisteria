@@ -204,9 +204,8 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         }
         enc->setBuffer(_scene->materialBuffer(), 0, 7);   // per-instance materials
 
-        // area lights (buffer 8) + count (buffer 9). A light-less scene binds nothing
-        // at 8, so the kernel gates all light reads on numLights > 0.
-        if (_scene->lightBuffer()) enc->setBuffer(_scene->lightBuffer(), 0, 8);
+        // area lights (buffer 8) + count (buffer 9)
+        enc->setBuffer(_scene->lightBuffer(), 0, 8);
         enc->setBytes(&numLights, sizeof(uint32_t), 9);
         enc->setBytes(&envRadiance, sizeof(float), 10);
 

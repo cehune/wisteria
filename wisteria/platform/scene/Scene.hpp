@@ -19,7 +19,10 @@
 class Scene {
 public:
     explicit Scene(std::unique_ptr<IGeometryPool> pool);
-    ~Scene() { if (_materialBuffer) _materialBuffer->release(); }
+    ~Scene() {
+        if (_materialBuffer) _materialBuffer->release();
+        if (_lightBuffer)    _lightBuffer->release();
+    }
 
     // Register geometry in the pool once; returns a mesh index. Instance it any
     // number of times with addInstance
