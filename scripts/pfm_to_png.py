@@ -8,24 +8,24 @@ from PIL import Image
 def read_pfm(file_path: Path) -> np.ndarray:
     """Reads a color (PF) or grayscale (Pf) PFM image into a float32 numpy array."""
     with open(file_path, "rb") as f:
-        # Read magic header
+        # read magic header
         header = f.readline().decode("ascii").strip()
         if header not in ("PF", "Pf"):
             raise ValueError(f"Invalid PFM header: {header}")
 
         channels = 3 if header == "PF" else 1
 
-        # Read dimensions (skip any comment lines)
+        # read dimens and skip any comments
         dims_line = f.readline().decode("ascii").strip()
         while dims_line.startswith("#"):
             dims_line = f.readline().decode("ascii").strip()
         width, height = map(int, dims_line.split())
 
-        # Read scale factor (negative value indicates little-endian)
+        # I hear a negative value indicates little-endian
         scale = float(f.readline().decode("ascii").strip())
         endian = "<" if scale < 0 else ">"
 
-        # Read binary floating point pixel data
+        # binary floating point pixel data
         data = np.frombuffer(f.read(), dtype=f"{endian}f")
         if data.size != width * height * channels:
             raise ValueError("Pixel data size does not match header metadata.")
