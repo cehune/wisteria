@@ -14,7 +14,7 @@
 #include <simd/simd.h>
 struct ObjSubmesh {
     std::string           materialName;
-    std::string           baseTexture;
+    std::string           baseTexture; // TODO: Add more texture types
     simd_float3           albedo   {0.5f,0.5f,0.5f};   // Kd base colour
     simd_float3           emission {0.0f,0.0f,0.0f};   // Ke  -> nonzero = area light
     float roughness = 0.0f, metallic = 0.0f, ior = 1.0f;  // Pr/Pm/Ni, for later BxDFs
