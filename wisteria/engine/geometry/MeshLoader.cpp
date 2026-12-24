@@ -113,6 +113,7 @@ ObjSubmesh& Geometry::Internal::getOrCreateSubmesh(int matID,
     if (matID >= 0 && matID < (int)result.materials.size()) {
         const auto& m = result.materials[matID];
         submesh.materialName = m.name;
+        submesh.baseTexture  = m.diffuse_texname;
         submesh.albedo       = { m.diffuse[0], m.diffuse[1], m.diffuse[2] };
         submesh.emission     = { m.emission[0], m.emission[1], m.emission[2] };
         submesh.roughness    = m.roughness;
