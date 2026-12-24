@@ -30,11 +30,16 @@ uint32_t Scene::addLight(const Light& L, uint32_t instanceIndex) {
 }
 
 void Scene::buildLightBuffer(MTL::Device* device) {
-    if (_lights.empty()) return;
     if (_lightBuffer) _lightBuffer->release();
-    _lightBuffer = device->newBuffer(_lights.data(),
-                                     _lights.size()*sizeof(Light),
+    if (_lights.empty()) { // add empty light to prevent a zero byte buffer
+        // don't change the _lights array though, because we're just trying to trick the GPU here
+        const Light dummy{};
+        _lightBuffer = device->newBuffer(&dummy, sizeof(Light), MTL::ResourceStorageModeShared);
+    } else {
+        _lightBuffer = device->newBuffer(_lights.data(),
+                                     _lights.size() * sizeof(Light),
                                      MTL::ResourceStorageModeShared);
+    }
 }
 
 uint32_t Scene::addMesh(const std::vector<Vertex>& verts,
