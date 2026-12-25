@@ -8,7 +8,7 @@
 #include "MeshLoader.hpp"
 #include <iostream>
 
-void Geometry::Internal::getMeshNormals(std::vector<Vertex>& vertices,
+void obj::Internal::getMeshNormals(std::vector<Vertex>& vertices,
                                 std::vector<uint32_t>& indices) {
     for (uint32_t i = 0; i < indices.size(); i += 3) {
         Vertex& vA = vertices[indices[i]];
@@ -26,7 +26,7 @@ void Geometry::Internal::getMeshNormals(std::vector<Vertex>& vertices,
     }
 }
 
-void Geometry::loadObjSubmeshes(const std::string& meshPath, std::vector<ObjSubmesh>& out) {
+void obj::loadSubmeshes(const std::string& meshPath, std::vector<ObjSubmesh>& out) {
     if (meshPath.empty()) throw std::runtime_error("bad mesh path");
 
     rapidobj::Result result = rapidobj::ParseFile(meshPath);
@@ -48,7 +48,7 @@ void Geometry::loadObjSubmeshes(const std::string& meshPath, std::vector<ObjSubm
 }
 
 
-void Geometry::Internal::processShape(const rapidobj::Shape& shape, const rapidobj::Result& result,
+void obj::Internal::processShape(const rapidobj::Shape& shape, const rapidobj::Result& result,
                              std::vector<ObjSubmesh>& out, std::unordered_map<int, size_t>& matToSub) {
     
     for (size_t tri = 0; tri < shape.mesh.indices.size() / 3; ++tri) { // For each triangle
@@ -64,7 +64,7 @@ void Geometry::Internal::processShape(const rapidobj::Shape& shape, const rapido
     }
 }
 
-Vertex Geometry::Internal::extractVertex(const rapidobj::Index& ix, const rapidobj::Result& res) {
+Vertex obj::Internal::extractVertex(const rapidobj::Index& ix, const rapidobj::Result& res) {
     // reads a given POINT VECTOR in the mesh, and then for a given submesh, each vertex should
     // correspond uniquely to one
     Vertex v{};
@@ -95,7 +95,7 @@ Vertex Geometry::Internal::extractVertex(const rapidobj::Index& ix, const rapido
     return v;
 }
 
-ObjSubmesh& Geometry::Internal::getOrCreateSubmesh(int matID,
+ObjSubmesh& obj::Internal::getOrCreateSubmesh(int matID,
                                           const rapidobj::Result& result,
                                           std::vector<ObjSubmesh>& out,
                                           std::unordered_map<int, size_t>& matToSub) {

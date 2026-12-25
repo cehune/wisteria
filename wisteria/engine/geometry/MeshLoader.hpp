@@ -23,9 +23,9 @@ struct ObjSubmesh {
     std::vector<uint32_t> indices;
 };
 
-namespace Geometry {
+namespace obj {
     // High-level: The only function the Scene needs to call
-    void loadObjSubmeshes(const std::string& meshPath, std::vector<ObjSubmesh>& out);
+    void loadSubmeshes(const std::string& meshPath, std::vector<ObjSubmesh>& out);
 
     // Internal utilities (don't expose these to the Scene)
     namespace Internal {

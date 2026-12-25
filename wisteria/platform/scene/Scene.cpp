@@ -6,7 +6,7 @@
 //
 
 #include "Scene.hpp"
-#include "engine/geometry/MeshLoader.hpp"   // ObjSubmesh + loadObjSubmeshes
+#include "engine/geometry/MeshLoader.hpp"   // ObjSubmesh + loadSubmeshes
 #include "engine/scene/ConductorPresets.hpp"
 #include <exception>
 #include <iostream>
@@ -87,7 +87,7 @@ void Scene::loadObjScene(const std::string& path,
                          const simd::float4x4& transform, MTL::Device* device) {
     std::vector<ObjSubmesh> submeshes;
     // loads the data into the submeshes
-    Geometry::loadObjSubmeshes(path, submeshes);
+    obj::loadSubmeshes(path, submeshes);
 
     for (const ObjSubmesh& s : submeshes) {
         // create mat
