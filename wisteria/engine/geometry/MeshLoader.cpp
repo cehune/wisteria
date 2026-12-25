@@ -87,7 +87,7 @@ Vertex Geometry::Internal::extractVertex(const rapidobj::Index& ix, const rapido
     // texcoords
     if (ix.texcoord_index >= 0 && !res.attributes.texcoords.empty()) {
         const float* tex = &res.attributes.texcoords[ix.texcoord_index * 2];
-        v.uv = { tex[0], tex[1] };
+        v.uv = { tex[0], 1 - tex[1] };
     }
     
     v.tangent = {1, 0, 0, 0};
