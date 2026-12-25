@@ -107,6 +107,8 @@ kernel void raytrace_kernel(
         float2 bc = hit.triangle_barycentric_coord;
         float  wA = 1.0f - bc.x - bc.y, wB = bc.x, wC = bc.y;
 
+        // TODO: apply textures using barycentrics
+
         float3   nObj = normalize(wA * vA.normal.xyz + wB * vB.normal.xyz + wC * vC.normal.xyz);
         float4x4 o2w  = inst.transform;
         float3   ns   = normalize(float3x3(o2w[0].xyz, o2w[1].xyz, o2w[2].xyz) * nObj);
