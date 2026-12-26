@@ -47,7 +47,6 @@ kernel void raytrace_kernel(
     texture2d<float, access::write>       outTex       [[texture(0)]],
     texture2d<float, access::read_write>  accumTex     [[texture(1)]],
     texture2d<float, access::read_write>  moment2Tex   [[texture(2)]],
-    texture2d<float, access::sample>      baseColorTex [[texture(3)]],
     const device Vertex*                  vertices     [[buffer(0)]],
     const device uint*                    indices      [[buffer(1)]],
     constant CameraUniformsPT&            cam          [[buffer(3)]],
@@ -55,9 +54,10 @@ kernel void raytrace_kernel(
     instance_acceleration_structure       accel        [[buffer(5)]],
     const device InstanceData*            instanceData [[buffer(6)]],
     const device Material*                materials    [[buffer(7)]],
-    const device Light*                   lights       [[buffer(8)]],
-    constant uint&                        numLights    [[buffer(9)]],
-    constant float&                       envRadiance  [[buffer(10)]],
+    const device TextureEntry*            textures     [[buffer(8)]],
+    const device Light*                   lights       [[buffer(9)]],
+    constant uint&                        numLights    [[buffer(10)]],
+    constant float&                       envRadiance  [[buffer(11)]],
     uint2                                 gid          [[thread_position_in_grid]])
 {
     uint W = outTex.get_width();
@@ -112,9 +112,9 @@ kernel void raytrace_kernel(
         float2 hitUV = wA * vA.uv + wB * vB.uv + wC * vC.uv;
         if (mat.baseColorTex >= 0) {
             constexpr sampler texSampler(filter::linear, address::repeat);
-            mat.albedo *= baseColorTex.sample(texSampler, hitUV, level(0)).rgb;
+            mat.albedo *= textures[mat.baseColorTex].tex.sample(texSampler, hitUV, level(0)).rgb;
         }
-
+        
         float3   nObj = normalize(wA * vA.normal.xyz + wB * vB.normal.xyz + wC * vC.normal.xyz);
         float4x4 o2w  = inst.transform;
         float3   ns   = normalize(float3x3(o2w[0].xyz, o2w[1].xyz, o2w[2].xyz) * nObj);

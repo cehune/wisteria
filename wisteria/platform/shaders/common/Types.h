@@ -11,8 +11,8 @@
 
 using namespace metal;
 
-// Vertex (the mega-VB element) now comes from engine/gpu/SharedTypes.h. VertexOut is the
-// vertex-stage output — GPU-only ([[position]]), so it stays here.
+// we have engine/gpu/SharedTypes.h for simultaneous cpu and gpu types.
+// this file is for GPU only types
 struct VertexOut {
     float4 position [[position]];
     float4 normal;
@@ -21,5 +21,6 @@ struct VertexOut {
     float4 color;
 };
 
-// InstanceData + Material now come from engine/gpu/SharedTypes.h — one definition,
-// compiled by both C++ and Metal. Only VertexOut (above) stays GPU-only.
+struct TextureEntry {
+    texture2d<float> tex;
+};

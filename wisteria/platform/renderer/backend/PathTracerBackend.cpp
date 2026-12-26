@@ -146,11 +146,12 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         _sampleCount = 0;
     }
 
-    // Build BLAS/TLAS + material buffer once, lazily (geometry is finalized by first draw).
+    // Build BLAS/TLAS + material buffer once lazily (geometry is finalized by first draw).
     if (!_accelBuilt) {
         _accel.build(_device, _commandQueue, *_scene);
         _scene->buildMaterialBuffer(_device);
         _scene->buildLightBuffer(_device);
+        _scene->buildTextureBuffer(_device);
         _accelBuilt = true;
     }
 
@@ -186,7 +187,6 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         enc->setTexture(_offscreen, 0);
         enc->setTexture(_accumulation, 1);
         enc->setTexture(_moment2, 2);
-        enc->setTexture(_scene->baseColorTexture(), 3);
         enc->setBuffer(vb,            0, 0);   // mega VB — for normal re-fetch on hit
         enc->setBuffer(ib,            0, 1);   // mega IB
         enc->setBuffer(_cameraBuffer, 0, 3);
@@ -201,11 +201,14 @@ void PathTracerBackend::renderSamples(uint32_t n) {
                 if (b) enc->useResource(b, MTL::ResourceUsageRead);
         }
         enc->setBuffer(_scene->materialBuffer(), 0, 7);   // per-instance materials
+        // textures
+        enc->setBuffer(_scene->textureBuffer(), 0, 8);
+        for (const auto& t : _scene->textures())
+            enc->useResource(t.get(), MTL::ResourceUsageRead);
 
-        // area lights (buffer 8) + count (buffer 9)
-        enc->setBuffer(_scene->lightBuffer(), 0, 8);
-        enc->setBytes(&numLights, sizeof(uint32_t), 9);
-        enc->setBytes(&envRadiance, sizeof(float), 10);
+        enc->setBuffer(_scene->lightBuffer(), 0, 9);
+        enc->setBytes(&numLights, sizeof(uint32_t), 10);
+        enc->setBytes(&envRadiance, sizeof(float), 11);
 
         enc->dispatchThreads(threadsPerGrid, threadsPerGroup);
         enc->endEncoding();

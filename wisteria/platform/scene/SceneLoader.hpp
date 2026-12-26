@@ -26,7 +26,7 @@ inline std::unique_ptr<Scene> loadScene(MTL::Device* device,
     auto scene = std::make_unique<Scene>(std::make_unique<SceneGeometryPool>());
 
     const std::string path = objPath.empty()
-        ? wisteria::assets::samplePath("cornell_box.obj")
+        ? wisteria::assets::samplePath("scenes/cornell_box.obj")
         : objPath;
 
     scene->loadObjScene(path, matrix_identity_float4x4, device);

@@ -64,7 +64,7 @@
       </BuildableProductRunnable>
       <CommandLineArguments>
          <CommandLineArgument
-            argument = "--headless --scene $(PROJECT_DIR)/samples/furnace.obj --env 1 --spp 512 --out furnace.pfm"
+            argument = "--headless --scene $(PROJECT_DIR)/samples/scenes/furnace.obj --env 1 --spp 512 --out furnace.pfm"
             isEnabled = "YES">
          </CommandLineArgument>
       </CommandLineArguments>

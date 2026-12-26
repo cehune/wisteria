@@ -28,6 +28,7 @@ public:
     ~Scene() {
         if (_materialBuffer) _materialBuffer->release();
         if (_lightBuffer)    _lightBuffer->release();
+        if (_textureBuffer) _textureBuffer->release();
     }
 
     // Register geometry in the pool once; returns a mesh index. Instance it any
@@ -56,7 +57,9 @@ public:
     uint32_t addMaterial(const Material& m) { _materials.push_back(m); return (uint32_t)_materials.size() - 1; }
     std::vector<Material>& materials() { return _materials; }
     void buildMaterialBuffer(MTL::Device* device);
-    MTL::Texture* baseColorTexture() { return _textures.empty() ? nullptr : _textures[0].get(); }
+    void buildTextureBuffer(MTL::Device* device);
+    const std::vector<NS::SharedPtr<MTL::Texture>>& textures() const { return _textures; }
+    MTL::Buffer* textureBuffer() { return _textureBuffer; }
 
     IGeometryPool& geometryPool() { return *_pool; }
     MTL::Buffer* materialBuffer()     { return _materialBuffer; }
@@ -91,10 +94,11 @@ private:
     // materials
     std::unique_ptr<IGeometryPool>  _pool;
     MTL::Buffer*                    _materialBuffer = nil;
+    MTL::Buffer*                    _textureBuffer = nil;
     
     // lights
     std::vector<Light> _lights;
-    MTL::Buffer* _lightBuffer = nullptr;
+    MTL::Buffer* _lightBuffer = nil;
 
     SceneEnvironment _environment;
 };
