@@ -6,10 +6,6 @@
 //
 
 #include "Scene.hpp"
-#include "engine/geometry/MeshLoader.hpp"   // ObjSubmesh + loadSubmeshes
-#include "engine/scene/ConductorPresets.hpp"
-#include <exception>
-#include <iostream>
 
 Scene::Scene(std::unique_ptr<IGeometryPool> pool): _pool(std::move(pool)) {}
 
@@ -91,46 +87,65 @@ void Scene::loadObjScene(const std::string& path,
 
     for (const ObjSubmesh& s : submeshes) {
         // create mat
-        Material gpuMaterial;
-        gpuMaterial.eta           = 1.0f;              // only the dielectric branch below overrides this
-        gpuMaterial.hasComplexIOR = 0;                 // only the conductor branch below may override this
-        gpuMaterial.conductorEta  = simd_float3{0, 0, 0};
-        gpuMaterial.conductorK    = simd_float3{0, 0, 0};
-        if (s.metallic > 0.5f) {                 // metallic -> conductor (Kd reused as F0, Pr as roughness)
-            gpuMaterial.type      = MATERIAL_CONDUCTOR;
-            gpuMaterial.albedo    = s.albedo;
-            gpuMaterial.roughness = s.roughness;
-
-            // Named metal (gold/silver/copper/aluminum) -> use its measured complex IOR
-            // for exact Fresnel; otherwise fall back to Schlick via albedo as F0.
-            ConductorPresets::IOR ior;
-            if (ConductorPresets::lookup(s.materialName, ior)) {
-                gpuMaterial.hasComplexIOR = 1;
-                gpuMaterial.conductorEta  = ior.eta;
-                gpuMaterial.conductorK    = ior.k;
-            }
-        } else if (s.dissolve < 1.0f) {          // d < 1 means glass / basic dielectric
-            // TODO: do a pbr thing with better material selection (new field or sumn)
-            gpuMaterial.type      = MATERIAL_DIELECTRIC;
-            gpuMaterial.albedo    = s.albedo;
-            gpuMaterial.roughness = s.roughness;
-            gpuMaterial.eta       = s.ior;
-        } else {
-            gpuMaterial.type      = MATERIAL_LAMBERTIAN;
-            gpuMaterial.albedo    = s.albedo;
-            gpuMaterial.roughness = 0.0f;
-        }
-        uint32_t materialID = addMaterial(gpuMaterial);
+        Material material;
+        buildMaterial(material, s, device);
+        applyTexture(material, s, path, device);
+        
+        uint32_t materialID = addMaterial(material);
         // upload the geometry and create the instance
         uint32_t instanceID = addMeshFromData(s.vertices, s.indices, transform, materialID, device);
 
-        // Ke > 0  ->  this submesh is an emitter; addLight() sets the two-way link.
-        if (simd_length(s.emission) > 0.0f) {
+        if (simd_length(s.emission) > 0.0f) { // is emitter
             Light light{};
             light.type     = LIGHT_AREA;
             light.radiance = s.emission;
             light.twoSided = 0;   // one-sided (Cornell ceiling faces down)
             addLight(light, instanceID);
+        }
+    }
+}
+
+void Scene::buildMaterial(Material& material, const ObjSubmesh& s, MTL::Device* device) {
+    material.eta           = 1.0f;
+    material.hasComplexIOR = 0;
+    material.conductorEta  = simd_float3{0, 0, 0};
+    material.conductorK    = simd_float3{0, 0, 0};
+    if (s.metallic > 0.5f) {                 // metallic -> conductor (Kd reused as F0, Pr as roughness)
+        material.type      = MATERIAL_CONDUCTOR;
+        material.albedo    = s.albedo;
+        material.roughness = s.roughness;
+
+        // can use fresnel if ior is known, else just use schlick
+        ConductorPresets::IOR ior;
+        if (ConductorPresets::lookup(s.materialName, ior)) {
+            material.hasComplexIOR = 1;
+            material.conductorEta  = ior.eta;
+            material.conductorK    = ior.k;
+        }
+    } else if (s.dissolve < 1.0f) {
+        // TODO: do a pbr thing with better material selection (new field or sumn)
+        material.type      = MATERIAL_DIELECTRIC;
+        material.albedo    = s.albedo;
+        material.roughness = s.roughness;
+        material.eta       = s.ior;
+    } else {
+        material.type      = MATERIAL_LAMBERTIAN;
+        material.albedo    = s.albedo;
+        material.roughness = 0.0f;
+    }    
+}
+
+void Scene::applyTexture(Material& material, const ObjSubmesh& s, const std::string& path, MTL::Device* device) {
+    material.baseColorTex = -1;
+    if (!s.baseTexture.empty()) {
+        std::filesystem::path texPath =
+        std::filesystem::path(path).parent_path() / s.baseTexture;
+
+        // get gpu texture and store
+        NS::SharedPtr<MTL::Texture> tex = loadColorTexture(device, texPath.string());
+        if (tex) {
+            material.baseColorTex = (int)_textures.size();
+            _textures.push_back(tex);
         }
     }
 }

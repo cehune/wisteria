@@ -47,6 +47,7 @@ kernel void raytrace_kernel(
     texture2d<float, access::write>       outTex       [[texture(0)]],
     texture2d<float, access::read_write>  accumTex     [[texture(1)]],
     texture2d<float, access::read_write>  moment2Tex   [[texture(2)]],
+    texture2d<float, access::sample>      baseColorTex [[texture(3)]],
     const device Vertex*                  vertices     [[buffer(0)]],
     const device uint*                    indices      [[buffer(1)]],
     constant CameraUniformsPT&            cam          [[buffer(3)]],
@@ -106,8 +107,13 @@ kernel void raytrace_kernel(
         Vertex vC = vertices[indices[base + 2]];
         float2 bc = hit.triangle_barycentric_coord;
         float  wA = 1.0f - bc.x - bc.y, wB = bc.x, wC = bc.y;
-
-        // TODO: apply textures using barycentrics
+        
+        // textures
+        float2 hitUV = wA * vA.uv + wB * vB.uv + wC * vC.uv;
+        if (mat.baseColorTex >= 0) {
+            constexpr sampler texSampler(filter::linear, address::repeat);
+            mat.albedo *= baseColorTex.sample(texSampler, hitUV, level(0)).rgb;
+        }
 
         float3   nObj = normalize(wA * vA.normal.xyz + wB * vB.normal.xyz + wC * vC.normal.xyz);
         float4x4 o2w  = inst.transform;

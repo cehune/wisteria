@@ -10,11 +10,17 @@
 #include "engine/scene/Mesh.hpp"
 #include "engine/scene/Core.hpp"
 #include "engine/scene/Material.hpp"
+#include "engine/geometry/MeshLoader.hpp"
+#include "engine/scene/ConductorPresets.hpp"
 #include "SceneGeometryPool.hpp"
 #include "SceneEnvironment.hpp"
+#include "TextureLoader.hpp"
 #include <simd/simd.h>
 #include <unordered_map>
 #include <memory>
+#include <exception>
+#include <iostream>
+#include <filesystem>
 
 class Scene {
 public:
@@ -50,9 +56,7 @@ public:
     uint32_t addMaterial(const Material& m) { _materials.push_back(m); return (uint32_t)_materials.size() - 1; }
     std::vector<Material>& materials() { return _materials; }
     void buildMaterialBuffer(MTL::Device* device);
-
-    // call before render for setup
-    // void finalize(MTL::Device* device);
+    MTL::Texture* baseColorTexture() { return _textures.empty() ? nullptr : _textures[0].get(); }
 
     IGeometryPool& geometryPool() { return *_pool; }
     MTL::Buffer* materialBuffer()     { return _materialBuffer; }
@@ -76,9 +80,13 @@ public:
     SceneEnvironment& environment() { return _environment; }
     
 private:
-    std::vector<Mesh>               _meshes;
-    std::vector<MeshInstance>       _meshInstances;
-    std::vector<Material>           _materials;
+    void buildMaterial(Material& material, const ObjSubmesh& s, MTL::Device* device);
+    void applyTexture(Material& material, const ObjSubmesh& s, const std::string& path, MTL::Device* device);
+
+    std::vector<Mesh>                        _meshes;
+    std::vector<MeshInstance>                _meshInstances;
+    std::vector<Material>                    _materials;
+    std::vector<NS::SharedPtr<MTL::Texture>> _textures;
 
     // materials
     std::unique_ptr<IGeometryPool>  _pool;

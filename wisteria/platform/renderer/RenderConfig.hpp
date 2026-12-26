@@ -13,7 +13,7 @@ enum class BackendType { Raster, PathTracer };
 
 // params that shouldn't change if we load a new model
 struct RenderConfig {
-    BackendType backend   = BackendType::Raster;   // edit-first
+    BackendType backend   = BackendType::PathTracer;   // edit-first
     uint32_t    width     = 800;
     uint32_t    height    = 600;
 
