@@ -16,6 +16,7 @@
 
 // Args (both modes): --scene PATH | --width N | --height N | --backend raster|pt
 // | --headless | --spp N (sample target) | --out PATH | --env X 
+// | --hdri PATH
 static void parseArgs(int argc, const char* argv[], RenderConfig& cfg, SceneConfig& scene) {
     bool sawBackend = false;
     for (int i = 1; i < argc; ++i) {
@@ -35,6 +36,7 @@ static void parseArgs(int argc, const char* argv[], RenderConfig& cfg, SceneConf
                                                            : BackendType::Raster;
             sawBackend = true;
         }
+        else if (std::strcmp(argv[i], "--hdri")     == 0 && i + 1 < argc) scene.hdriPath = argv[++i];
     }
 
     // just produces an image from cmd line

@@ -11,4 +11,5 @@
 struct SceneConfig {
     std::string      path;          // empty -> bundled cornell_box.obj
     SceneEnvironment environment;   // copied onto the Scene once it's loaded
+    std::string      hdriPath;
 };

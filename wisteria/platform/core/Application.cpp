@@ -101,7 +101,11 @@ void Application::init(const RenderConfig& config, const SceneConfig& sceneConfi
     _controller = std::make_unique<FlyController>();
 
     scene = loadScene(device, sceneConfig.path);
-    scene->environment() = sceneConfig.environment;
+    SceneEnvironment& env = scene->environment();
+    env = sceneConfig.environment;
+    if (!sceneConfig.hdriPath.empty())
+        env.envHDRI = loadHDRITexture(device, sceneConfig.hdriPath);
+        
     std::cout << "uploaded all \n";
 
     renderer = std::make_unique<Renderer>(device, scene.get(), config.backend);

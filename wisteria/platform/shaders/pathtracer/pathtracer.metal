@@ -11,6 +11,7 @@
 #include "../../../engine/shading/common/SharedTypes.h"
 #include "../../../engine/shading/common/Spectrum.h"
 #include "../../../engine/shading/transforms/Frame.h"
+#include "../../../engine/shading/transforms/Spherical.h"
 #include "../../../engine/shading/bxdf/Bsdf.h"
 #include "../common/Sampler/IndependentSampler.h"
 #include "../common/Light.h"
@@ -47,6 +48,7 @@ kernel void raytrace_kernel(
     texture2d<float, access::write>       outTex       [[texture(0)]],
     texture2d<float, access::read_write>  accumTex     [[texture(1)]],
     texture2d<float, access::read_write>  moment2Tex   [[texture(2)]],
+    texture2d<float, access::sample>      envTex       [[texture(3)]],
     const device Vertex*                  vertices     [[buffer(0)]],
     const device uint*                    indices      [[buffer(1)]],
     constant CameraUniformsPT&            cam          [[buffer(3)]],
@@ -94,7 +96,13 @@ kernel void raytrace_kernel(
     for (uint depth = 0; depth < kMaxDepth; ++depth) {
         auto hit = isect.intersect(r, accel);
         if (hit.type != intersection_type::triangle) {
-            L += throughput * env_radiance(envRadiance);   // ray escaped to the sky
+            // TODO: separate background HDRI for camera rays (depth == 0)
+            Spectrum sky = env_radiance(envRadiance);
+            if (!is_null_texture(envTex)) {
+                constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
+                sky = envTex.sample(skySampler, direction_to_equirect_uv(r.direction), level(0)).rgb;
+            }
+            L += throughput * sky;
             break;
         }
 

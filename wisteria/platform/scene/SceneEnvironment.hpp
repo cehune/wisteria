@@ -8,7 +8,9 @@
 //  Don't want to bloat the mem too much :)
 //
 #pragma once
+#include <Metal/Metal.hpp>
 
 struct SceneEnvironment {
     float radiance = 0.0f;
+    NS::SharedPtr<MTL::Texture> envHDRI;
 };
