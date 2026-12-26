@@ -17,6 +17,18 @@ void Scene::buildMaterialBuffer(MTL::Device* device) {
                                         MTL::ResourceStorageModeShared);
 }
 
+void Scene::buildTextureBuffer(MTL::Device* device) {
+    //builds texture buffer storing the resource ids of each
+    if (_textureBuffer) _textureBuffer->release();
+    std::vector<MTL::ResourceID> ids(std::max<size_t>(1, _textures.size()));
+    for (size_t i = 0; i < _textures.size(); ++i)
+        ids[i] = _textures[i]->gpuResourceID();
+
+    _textureBuffer = device->newBuffer(ids.data(),
+                                       ids.size() * sizeof(MTL::ResourceID),
+                                       MTL::ResourceStorageModeShared);
+}
+
 uint32_t Scene::addLight(const Light& L, uint32_t instanceIndex) {
     uint32_t id = (uint32_t)_lights.size();
     _lights.push_back(L);
