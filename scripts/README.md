@@ -18,6 +18,6 @@ perform a furnace test to show that a white scene under a white sky should rende
 
 our furnace obj is just an isosphere
 ```
-./build/Debug/wisteria --headless --scene samples/furnace.obj --env 1 --spp 512 --out furnace.pfm
+./build/Debug/wisteria --headless --scene samples/scenes/furnace.obj --env 1 --spp 512 --out furnace.pfm
 python3 scripts/furnace_check.py outputs/pfm/furnace.pfm
 ```

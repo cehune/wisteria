@@ -1,4 +1,4 @@
-mtllib uv_test.mtl
+mtllib ../materials/uv_test.mtl
 v -1 0 0
 v  1 0 0
 v  1 2 0

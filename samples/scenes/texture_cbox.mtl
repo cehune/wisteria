@@ -1,0 +1,25 @@
+newmtl white
+Kd 0.73 0.73 0.73
+Ke 0 0 0
+
+newmtl red
+Kd 0.65 0.05 0.05
+Ke 0 0 0
+
+newmtl green
+Kd 0.12 0.45 0.15
+Ke 0 0 0
+
+newmtl light
+Kd 0.0 0.0 0.0
+Ke 15 12 8
+
+newmtl minion
+Kd 1 1 1
+Ke 0 0 0
+map_Kd ../materials/minion.jpg
+
+newmtl arrow
+Kd 1 1 1
+Ke 0 0 0
+map_Kd ../materials/uv_test.png
