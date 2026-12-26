@@ -12,7 +12,7 @@
 #include "../../../engine/shading/common/Spectrum.h"
 #include "../../../engine/shading/common/Frame.h"
 #include "../../../engine/shading/bxdf/Bsdf.h"
-#include "../common/sampler/IndependentSampler.h"
+#include "../common/Sampler/IndependentSampler.h"
 #include "../common/Light.h"
 #include "../../../engine/shading/estimator/Estimator.h"
 #include "../../../engine/shading/common/Sampling.h"
@@ -133,8 +133,6 @@ kernel void raytrace_kernel(
             if (lt.twoSided != 0 || dot(gN, woW) > 0.0f) {
                 float w = 1.0f;
                 if (!specularBounce) {
-                    // pLight: density NEE would have used for this hit (same triangle we
-                    // already fetched for the facing test). Mirrors light_sample_Li's measure.
                     uint  numTri = inst.indexCount / 3u;
                     float pLight = area_pdf_direction(pA, pB, pC, prevP, hitP, float(numTri)) / float(numLights);
                     w = misWeight(bsdfPdf, pLight, STRATEGY_BSDF, kIntegratorMode);

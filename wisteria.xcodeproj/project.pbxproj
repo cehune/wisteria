@@ -56,7 +56,7 @@
 		72023FE22F9F4A2B0078C942 /* Exceptions for "wisteria" folder in "tests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				engine/geometry/MeshLoader.cpp,
+				engine/io/MeshLoader.cpp,
 				engine/scene/Camera/Camera.cpp,
 				engine/scene/ConductorPresets.cpp,
 				MetalImpl.cpp,

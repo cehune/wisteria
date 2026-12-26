@@ -10,7 +10,7 @@
 #include "engine/scene/Mesh.hpp"
 #include "engine/scene/Core.hpp"
 #include "engine/scene/Material.hpp"
-#include "engine/geometry/MeshLoader.hpp"
+#include "engine/io/MeshLoader.hpp"
 #include "engine/scene/ConductorPresets.hpp"
 #include "SceneGeometryPool.hpp"
 #include "SceneEnvironment.hpp"

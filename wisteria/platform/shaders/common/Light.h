@@ -4,10 +4,7 @@
 //
 //  Created by celine on 2026-07-01.
 //
-//  Platform seam for light sampling: the ONLY light code that touches the GPU mega
-//  buffers. It fetches area-light triangles (device) and dispatches to the pure
-//  engine samplers in engine/shading/lights/LightSampling.h. Everything with real
-//  math lives there and is host-tested; this file is just marshalling.
+//  Platform seam for light sampling for shaders to call
 //
 
 #pragma once
@@ -28,10 +25,7 @@ inline void light_fetch_triangle(InstanceData inst, uint j,
     C = (inst.transform * verts[indices[base + 2]].position).xyz;
 }
 
-// NEE dispatcher. For an area light: uniformly pick a triangle, fetch it, hand off to
-// the pure sampler. For delta lights: straight to the pure sampler. Then apply the
-// 1/numLights uniform light-selection factor. Caller looks up instBuffer[L.instanceID]
-// and passes it in.
+// NEE dispatcher
 inline LightSample light_sample_Li(Light L, InstanceData inst, uint numLights,
                                    float3 refP, float triSel, float2 bary,
                                    device const Vertex* vertices, device const uint* indices)

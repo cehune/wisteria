@@ -10,7 +10,9 @@
 using namespace metal;
 
 /*
-Samplers have to follow GPU style polymorphism instead of inheritence,
+Samplers have to follow GPU style polymorphism instead of inheritence
+so unfortunately no abstract interfaces for sampler -> next etc :(
+otherwise the gpu wouldn't know exact sizes.
 which means no abstract interfaces because the GPU has to know exact sizes 
 */
 
