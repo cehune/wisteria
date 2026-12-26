@@ -18,3 +18,10 @@ inline float2 direction_to_equirect_uv(float3 d) {
     float v = acos(clamp(dir.y, -1.0f, 1.0f)) / Pi;
     return float2{u, v};
 }
+
+inline float3 equirectUvToDirection(float2 uv) {
+    float phi = 2 * Pi * (uv.x - 0.5f);
+    float theta = Pi * uv[1];
+
+    return float3{sin(theta)*cos(phi), cos(theta), sin(theta)*sin(phi)};
+}

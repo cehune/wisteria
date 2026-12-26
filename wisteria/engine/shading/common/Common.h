@@ -19,11 +19,13 @@
 
 #ifdef __METAL_VERSION__
     #include <metal_stdlib>
+    #define WST_DEVICE device   // Metal pointers to buffer data need this address space :/
 #else
     #include <simd/simd.h>
     #include <cstdint>
     #include <cmath>
     #include <algorithm>
+    #define WST_DEVICE          // means nothing on the CPU
 #endif
 
 namespace wst {

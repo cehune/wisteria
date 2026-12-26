@@ -2,7 +2,8 @@
 //  EnvironmentWeights.h
 //  wisteria
 //
-//  How much each HDRI pixel should be sampled. CPU only, feeds build_distribution_2d.
+//  Created by celine on 2026-12-26.
+//  How much each HDRI pixel should be sampled. cpu
 //
 #pragma once
 #include <cmath>
@@ -12,7 +13,7 @@
 #include "../common/Common.h"
 #include "../common/Spectrum.h"
 
-inline std::vector<float> HDRIEnvWeights(std::span<const float> rgba, size_t width, size_t height) {
+inline std::vector<float> hdriEnvWeights(std::span<const float> rgba, size_t width, size_t height) {
     // assuming rgba is 4 * width * height
     std::vector<float> weights(width * height);
 

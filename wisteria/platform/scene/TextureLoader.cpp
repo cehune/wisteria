@@ -74,19 +74,9 @@ EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path) {
     std::span<const float> rgba(data, 4 * size_t(width) * size_t(height));
 
     // weights for HDRI MIS
-    std::vector<float> weights = HDRIEnvWeights(rgba, width, height);
+    std::vector<float> weights = hdriEnvWeights(rgba, width, height);
     map.distribution = build_distribution_2d(weights, width, height);
     stbi_image_free(data);
-
-    const auto& m = map.distribution.marginal;
-    size_t best = 0;
-    float bestShare = 0.0f;
-    for (size_t y = 0; y < m.size(); y++) {
-        float share = m[y] - (y > 0 ? m[y - 1] : 0.0f);
-        if (share > bestShare) { bestShare = share; best = y; }
-    }
-    std::cout << "brightest row " << best << ", share " << bestShare << "\n";
-
 
     return map;
 }

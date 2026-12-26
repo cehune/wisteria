@@ -4,7 +4,7 @@
 //
 //  Created by celine on 2026-07-01.
 //
-// map uniform [0,1)^n samples onto disk and hemisphere
+// map uniform [0,1)^n samples onto disk and hemisphere and else
 
 #pragma once
 #include "../common/Common.h"
@@ -54,4 +54,18 @@ inline float3 square_to_cosine_hemisphere(float2 u) {
 // pdf of the direction above, in solid angle: cos(theta) / pi.
 inline float square_to_cosine_hemisphere_pdf(float cosTheta) {
     return cosTheta * InvPi;
+}
+
+// pick an index from a CDF: the first entry strictly greater than u
+inline uint_t sampleCdf(WST_DEVICE const float* cdf, uint_t n, float u) {
+    uint_t left = 0;
+    uint_t right = n - 1;   // u can round up to 1.0, this keeps us in bounds
+
+    // upper bound binary search
+    while (left < right) {
+        uint_t mid = left + (right - left) / 2;
+        if (cdf[mid] > u) right = mid;
+        else left = mid + 1;
+    }
+    return left;
 }
