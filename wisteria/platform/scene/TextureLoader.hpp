@@ -10,3 +10,4 @@
 #include <iostream>
 // need to convert png to gpu texture
 NS::SharedPtr<MTL::Texture> loadColorTexture(MTL::Device* device, const std::string& path);
+NS::SharedPtr<MTL::Texture> loadHDRITexture(MTL::Device* device, const std::string& path);
