@@ -8,8 +8,8 @@
 #pragma once
 #include "../common/Common.h"
 #include "../common/Spectrum.h"
-#include "../common/Frame.h"
-#include "../common/Warp.h"
+#include "../transforms/Frame.h"
+#include "../transforms/Warp.h"
 #include "BsdfSample.h"
 using namespace wst;
 

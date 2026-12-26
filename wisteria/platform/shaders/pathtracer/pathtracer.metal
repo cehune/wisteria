@@ -10,7 +10,7 @@
 #include "../common/Types.h"
 #include "../../../engine/shading/common/SharedTypes.h"
 #include "../../../engine/shading/common/Spectrum.h"
-#include "../../../engine/shading/common/Frame.h"
+#include "../../../engine/shading/transforms/Frame.h"
 #include "../../../engine/shading/bxdf/Bsdf.h"
 #include "../common/Sampler/IndependentSampler.h"
 #include "../common/Light.h"

@@ -4,10 +4,10 @@
 //
 //  Created by celine on 2026-07-01.
 //
-// Shared sampling warps: map uniform [0,1)^n samples onto useful domains.
+// map uniform [0,1)^n samples onto disk and hemisphere
 
 #pragma once
-#include "Common.h"
+#include "../common/Common.h"
 using namespace wst;
 
 

@@ -43,8 +43,9 @@ namespace wst {
     using namespace simd;                        // float3, dot, cross, normalize, length, ...
     using std::sqrt;  using std::pow;
     using std::sin;   using std::cos;
+    using std::acos;  using std::atan2;
     using std::abs;   // min / max / clamp come from simd (they cover scalar + vector);
-                      // pulling std::{min,max,clamp} too made scalar calls ambiguous
+                      // pulling std::{min,max,clamp} made scalar calls ambiguous :<
 
     using int_t    = int32_t;
     using uint_t   = uint32_t;
