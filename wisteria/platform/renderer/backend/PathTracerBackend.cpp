@@ -185,17 +185,15 @@ void PathTracerBackend::renderSamples(uint32_t n) {
 
         enc->setTexture(_offscreen, 0);
         enc->setTexture(_accumulation, 1);
-        enc->setTexture(_moment2, 2);   // R32F Welford m2 — must match moment2Tex [[texture(2)]]
+        enc->setTexture(_moment2, 2);
+        enc->setTexture(_scene->baseColorTexture(), 3);
         enc->setBuffer(vb,            0, 0);   // mega VB — for normal re-fetch on hit
         enc->setBuffer(ib,            0, 1);   // mega IB
-        // buffer(2) (triangle count) retired — traversal is via the TLAS now.
         enc->setBuffer(_cameraBuffer, 0, 3);
-        // Re-bound every iteration: _sampleCount advances inside this loop, and
-        // the kernel's first-sample branch keys on it being 0.
+        
         enc->setBytes(&_sampleCount, sizeof(uint32_t), 4);
 
         // TLAS (buffer 5) + per-instance shading payload (buffer 6) for the kernel.
-        // Residency: a TLAS does NOT keep its BLASes resident, so mark each used.
         if (_accel.tlas()) {
             enc->setAccelerationStructure(_accel.tlas(), 5);
             enc->setBuffer(_accel.instanceData(), 0, 6);
@@ -214,12 +212,12 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         cmd->commit();
         ++_sampleCount;
 
-        // Safe to drain here since Metal retains a committed command buffer until it finishes
+        // metal retains a committed command buffer until it finishes
         arp->release();
     }
 }
 
-// Blit-only: the kernel already wrote the sRGB-encoded image into _offscreen in the compute shader
+// Blit-only as the kernel already wrote the sRGB-encoded image into _offscreen in the compute shader
 void PathTracerBackend::presentRender(const FrameContext& ctx) {
     if (!ctx.drawable || !_offscreen) return;
 

@@ -1,3 +1,4 @@
+mtllib uv_test.mtl
 v -1 0 0
 v  1 0 0
 v  1 2 0
@@ -7,4 +8,5 @@ vt 1 0
 vt 1 1
 vt 0 1
 vn 0 0 1
+usemtl textured
 f 1/1/1 2/2/1 3/3/1 4/4/1

@@ -62,6 +62,7 @@
 				MetalImpl.cpp,
 				platform/scene/Scene.cpp,
 				platform/scene/SceneGeometryPool.cpp,
+				platform/scene/TextureLoader.cpp,
 			);
 			target = 72023FD62F9F49BF0078C942 /* tests */;
 		};
