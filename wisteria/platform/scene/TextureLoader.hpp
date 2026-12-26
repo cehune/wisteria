@@ -6,8 +6,12 @@
 //
 #pragma once
 #include <Metal/Metal.hpp>
-#include <string>
+#include "stb_image.h"
+#include "engine/shading/common/Cdf.h"
+#include "platform/scene/SceneEnvironment.hpp"
 #include <iostream>
+#include <string>
+#include <vector>
 // need to convert png to gpu texture
 NS::SharedPtr<MTL::Texture> loadColorTexture(MTL::Device* device, const std::string& path);
-NS::SharedPtr<MTL::Texture> loadHDRITexture(MTL::Device* device, const std::string& path);
+EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path);

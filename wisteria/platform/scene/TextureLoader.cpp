@@ -5,7 +5,7 @@
 //  Created by celine on 2026-12-24.
 //
 #include "TextureLoader.hpp"
-#include "stb_image.h"
+#include "engine/shading/lights/EnvironmentWeights.h"   // not in the header: it pulls in "using namespace wst"
 
 /*
 main texture workflow
@@ -18,7 +18,7 @@ from any load texture function, they all use uploadTexture for 2, 3
 1 is free game, clearing is just stbi_image_free
 */
 
-NS::SharedPtr<MTL::Texture> uploadTexture(MTL::Device* device, const void* pixels,
+static NS::SharedPtr<MTL::Texture> uploadTexture(MTL::Device* device, const void* pixels,
                                                  int width, int height,
                                                  MTL::PixelFormat format,
                                                  NS::UInteger bytesPerPixel) {
@@ -40,7 +40,7 @@ NS::SharedPtr<MTL::Texture> uploadTexture(MTL::Device* device, const void* pixel
     return NS::TransferPtr(tex);
 }
 
-NS::SharedPtr<MTL::Texture> load8BitTexture(MTL::Device* device, const std::string& path,
+static NS::SharedPtr<MTL::Texture> load8BitTexture(MTL::Device* device, const std::string& path,
                                             MTL::PixelFormat format) {
     // loads for any texture that converts to chars with an 8 bit pixel format
     int width, height, channels;
@@ -58,17 +58,35 @@ NS::SharedPtr<MTL::Texture> loadColorTexture(MTL::Device* device, const std::str
     return load8BitTexture(device, path, MTL::PixelFormatRGBA8Unorm_sRGB);
 }
 
-NS::SharedPtr<MTL::Texture> loadHDRITexture(MTL::Device* device, const std::string& path) {
+EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path) {
     // load texture, but uploading in a float format for HDRI's larger intensity range
     int width, height, channels;
     float* data = stbi_loadf(path.c_str(), &width, &height, &channels, 4);
     if (!data) {
         std::cerr << "Failed to load " << path << ": " << stbi_failure_reason() << "\n";
-        return nullptr;
+        return EnvironmentMap{};
     }
 
-    auto tex = uploadTexture(device, data, width, height,
+    EnvironmentMap map;
+    // store texture itself
+    map.texture = uploadTexture(device, data, width, height,
                              MTL::PixelFormatRGBA32Float, 4 * sizeof(float));
+    std::span<const float> rgba(data, 4 * size_t(width) * size_t(height));
+
+    // weights for HDRI MIS
+    std::vector<float> weights = HDRIEnvWeights(rgba, width, height);
+    map.distribution = build_distribution_2d(weights, width, height);
     stbi_image_free(data);
-    return tex;
+
+    const auto& m = map.distribution.marginal;
+    size_t best = 0;
+    float bestShare = 0.0f;
+    for (size_t y = 0; y < m.size(); y++) {
+        float share = m[y] - (y > 0 ? m[y - 1] : 0.0f);
+        if (share > bestShare) { bestShare = share; best = y; }
+    }
+    std::cout << "brightest row " << best << ", share " << bestShare << "\n";
+
+
+    return map;
 }

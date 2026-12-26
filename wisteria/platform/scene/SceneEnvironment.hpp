@@ -9,8 +9,15 @@
 //
 #pragma once
 #include <Metal/Metal.hpp>
+#include "engine/shading/common/Cdf.h"
+
+struct EnvironmentMap {
+    // TODO: build directly into the shared MTL::Buffers instead of keeping CPU copies (2x memory)
+    NS::SharedPtr<MTL::Texture> texture;
+    Distribution2D distribution;
+};
 
 struct SceneEnvironment {
     float radiance = 0.0f;
-    NS::SharedPtr<MTL::Texture> envHDRI;
+    EnvironmentMap envHDRI;
 };

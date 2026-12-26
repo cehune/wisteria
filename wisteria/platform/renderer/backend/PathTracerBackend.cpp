@@ -187,7 +187,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         enc->setTexture(_offscreen, 0);
         enc->setTexture(_accumulation, 1);
         enc->setTexture(_moment2, 2);
-        enc->setTexture(_scene->environment().envHDRI.get(), 3);
+        enc->setTexture(_scene->environment().envHDRI.texture.get(), 3);
         enc->setBuffer(vb,            0, 0);   // mega VB — for normal re-fetch on hit
         enc->setBuffer(ib,            0, 1);   // mega IB
         enc->setBuffer(_cameraBuffer, 0, 3);
