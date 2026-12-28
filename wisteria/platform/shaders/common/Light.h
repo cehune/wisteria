@@ -15,7 +15,7 @@
 using namespace metal;
 
 // Fetch world-space triangle j of an area-light instance from the mega buffers.
-inline void light_fetch_triangle(InstanceData inst, uint j,
+inline void fetch_light_triangle(InstanceData inst, uint j,
                                  device const Vertex* verts, device const uint* indices,
                                  thread float3& A, thread float3& B, thread float3& C)
 {
@@ -36,7 +36,7 @@ inline LightSample light_sample_Li(Light L, InstanceData inst, uint numLights,
             uint   numTri = inst.indexCount / 3u;
             uint   j      = min(uint(triSel * float(numTri)), numTri - 1u);
             float3 A, B, C;
-            light_fetch_triangle(inst, j, vertices, indices, A, B, C);
+            fetch_light_triangle(inst, j, vertices, indices, A, B, C);
             s = light_sample_area(A, B, C, L.radiance, L.twoSided != 0u, refP, bary, numTri);
             break;
         }

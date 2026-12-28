@@ -57,7 +57,7 @@ inline float square_to_cosine_hemisphere_pdf(float cosTheta) {
 }
 
 // pick an index from a CDF: the first entry strictly greater than u
-inline uint_t sampleCdf(WST_DEVICE const float* cdf, uint_t n, float u) {
+inline uint_t sample_cdf(WST_DEVICE const float* cdf, uint_t n, float u) {
     uint_t left = 0;
     uint_t right = n - 1;   // u can round up to 1.0, this keeps us in bounds
 

@@ -7,7 +7,7 @@
 //  Pure light-geometry math shared by the Metal shaders and host C++ unit tests:
 //  the single source of truth for the area-light -> solid-angle density. The NEE
 //  sampler (light_sample_area) and the integrator's emitter-hit MIS weight both call
-//  area_pdf_direction, so the sampling density and the MIS pdf cannot drift.
+//  area_light_pdf, so the sampling density and the MIS pdf cannot drift.
 //
 
 #pragma once
@@ -19,8 +19,8 @@ using namespace wst;
 // uniformly. Measure: solid angle at refP — mirrors Mitsuba's Shape::pdf_direction.
 // EXCLUDES the 1/numLights selection factor; the caller applies it (light_sample_Li).
 // Returns 0 for a degenerate (zero-area) triangle or a coincident reference point.
-inline float area_pdf_direction(float3 a, float3 b, float3 c,
-                                float3 refP, float3 lp, float numTri)
+inline float area_light_pdf(float3 a, float3 b, float3 c,
+                            float3 refP, float3 lp, float numTri)
 {
     // n = (b-a) x (c-a), ||n|| = 2 * triangle area
     float3 e1 = b - a;

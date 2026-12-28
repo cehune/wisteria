@@ -34,11 +34,11 @@ inline float2 next_2d(thread IndependentSampler& s) {
 }
 
 // lowbias32 hash for seeding
-inline uint hash_u(uint x) {
+inline uint hash_uint(uint x) {
     x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x;
 }
 inline IndependentSampler make_sampler(uint2 p, uint sample) {
     IndependentSampler s;
-    s.state = hash_u(hash_u(p.x*1973u + p.y*9277u) + sample*26699u) | 1u; // nonzero
+    s.state = hash_uint(hash_uint(p.x*1973u + p.y*9277u) + sample*26699u) | 1u; // nonzero
     return s;
 }

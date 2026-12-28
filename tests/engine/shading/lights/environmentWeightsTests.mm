@@ -26,7 +26,7 @@
                                    1.0f, 0.7152f,
                                    0.5f, 0.5f};
 
-    std::vector<float> weights = hdriEnvWeights(rgba, 2, 3);
+    std::vector<float> weights = hdri_env_weights(rgba, 2, 3);
     XCTAssertEqual(weights.size(), expected.size());
     if (weights.size() != expected.size()) return;
     for (size_t i = 0; i < expected.size(); i++)

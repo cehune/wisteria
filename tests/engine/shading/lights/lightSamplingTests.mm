@@ -32,12 +32,12 @@ static double triSolidAngle(simd_float3 refP, simd_float3 A, simd_float3 B, simd
 
 @implementation lightSamplingTests
 
-// The sampled point reconstructs from wi*dist, and its pdf matches area_pdf_direction.
+// The sampled point reconstructs from wi*dist, and its pdf matches area_light_pdf.
 - (void)testAreaReciprocity {
     simd_float3 A = f3(0,0,0), B = f3(1,0,0), C = f3(0,1,0), refP = f3(0.2f, 0.2f, 1.0f);
     LightSample s = light_sample_area(A, B, C, f3(1,1,1), true, refP, simd_make_float2(0.3f, 0.6f), 1u);
     simd_float3 lp = refP + s.wi * s.dist;
-    float p = area_pdf_direction(A, B, C, refP, lp, 1.0f);
+    float p = area_light_pdf(A, B, C, refP, lp, 1.0f);
     XCTAssertEqualWithAccuracy(p, s.pdf, 1e-4f);
     XCTAssertEqualWithAccuracy(simd_length(s.wi), 1.0f, 1e-5f);
 }

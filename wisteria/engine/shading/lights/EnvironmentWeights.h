@@ -13,7 +13,7 @@
 #include "../common/Common.h"
 #include "../common/Spectrum.h"
 
-inline std::vector<float> hdriEnvWeights(std::span<const float> rgba, size_t width, size_t height) {
+inline std::vector<float> hdri_env_weights(std::span<const float> rgba, size_t width, size_t height) {
     // assuming rgba is 4 * width * height
     std::vector<float> weights(width * height);
 

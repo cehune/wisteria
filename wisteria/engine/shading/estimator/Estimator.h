@@ -46,6 +46,6 @@ inline EstimatorPixelState estimator_update(EstimatorPixelState prev, float3 sam
 // This is ABSOLUTE (luminance units) and scales with brightness. An adaptive
 // stopping rule should compare RELATIVE error instead (ie bright and dark pixels have same
 // relative noise floor) TODO: Address when we do adaptive stopping in rendering
-inline float estimator_standardError(EstimatorPixelState s) {
+inline float estimator_standard_error(EstimatorPixelState s) {
     return (s.n > 1.0f) ? sqrt(s.m2 / (s.n * (s.n - 1.0f))) : 1.0f;
 }

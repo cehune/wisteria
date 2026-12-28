@@ -25,7 +25,7 @@ struct DielectricDirectionComponents {
   bool isValid; // <-- Centralized sanity check
 };
 
-inline DielectricDirectionComponents getDielectricDirectionComponents(float eta, float3 wo, float3 wi) {
+inline DielectricDirectionComponents get_dielectric_direction_components(float eta, float3 wo, float3 wi) {
   DielectricDirectionComponents d;
   d.isValid = true;
 
@@ -125,7 +125,7 @@ is determine it based on wo.z
 inline float3 dielectric_eval(float3 albedo, float alpha, float eta, float3 wo, float3 wi) {
   // 1. geometric correction
   // Determine which medium we are coming from based on wo.z
-  DielectricDirectionComponents d = getDielectricDirectionComponents(eta, wo, wi);
+  DielectricDirectionComponents d = get_dielectric_direction_components(eta, wo, wi);
   if (!d.isValid) return float3(0.0f);
 
   // microfacet statistic
@@ -158,7 +158,7 @@ inline float3 dielectric_eval(float3 albedo, float alpha, float eta, float3 wo, 
 
 // 
 inline float dielectric_pdf(float alpha, float eta, float3 wo, float3 wi) {
-    DielectricDirectionComponents d = getDielectricDirectionComponents(eta, wo, wi);
+    DielectricDirectionComponents d = get_dielectric_direction_components(eta, wo, wi);
     if (!d.isValid) return 0.0f;
 
     float D = ggx_ndf(d.m, alpha);

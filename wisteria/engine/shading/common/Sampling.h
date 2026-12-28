@@ -9,7 +9,7 @@
 #pragma once
 
 // Veaches power heuristic
-inline float powerHeuristic(float pdfA, float pdfB) {
+inline float power_heuristic(float pdfA, float pdfB) {
     float a2 = pdfA * pdfA, b2 = pdfB * pdfB;
     float d  = a2 + b2;
     return d > 0.0f ? a2 / d : 0.0f;
@@ -22,8 +22,8 @@ enum IntegratorMode : int { INTEGRATOR_NEE = 0, INTEGRATOR_BSDF = 1, INTEGRATOR_
 enum LightStrategy : int { STRATEGY_LIGHT = 0, STRATEGY_BSDF = 1 };
 
 // Weight for a direct-lighting term drawn from the `strategy`
-inline float misWeight(float pSelf, float pOther, int strategy, int mode) {
-    if (mode == INTEGRATOR_MIS) return powerHeuristic(pSelf, pOther);
+inline float mis_weight(float pSelf, float pOther, int strategy, int mode) {
+    if (mode == INTEGRATOR_MIS) return power_heuristic(pSelf, pOther);
     bool active = (mode == INTEGRATOR_NEE  && strategy == STRATEGY_LIGHT)
                || (mode == INTEGRATOR_BSDF && strategy == STRATEGY_BSDF);
     return active ? 1.0f : 0.0f;

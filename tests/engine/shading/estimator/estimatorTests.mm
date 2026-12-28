@@ -194,13 +194,13 @@ static void fillDeterministicSampleSeq(simd_float3* s, int N) {
 // standardError bounded by the luminance mean
 - (void)testStandardErrorBoundary {
     EstimatorPixelState s1 = estimator_init(f3(0.5f, 0.5f, 0.5f));
-    XCTAssertEqual(estimator_standardError(s1), 1.0f);
-    XCTAssertFalse(std::isnan(estimator_standardError(s1)));
+    XCTAssertEqual(estimator_standard_error(s1), 1.0f);
+    XCTAssertFalse(std::isnan(estimator_standard_error(s1)));
 
     simd_float3 a = f3(0.2f, 0.2f, 0.2f), b = f3(0.8f, 0.8f, 0.8f);
     EstimatorPixelState s2 = estimator_update(estimator_init(a), b);
     double expectedSE = std::fabs(lumD(b) - lumD(a)) / 2.0;
-    XCTAssertEqualWithAccuracy((double)estimator_standardError(s2), expectedSE, 1e-6);
+    XCTAssertEqualWithAccuracy((double)estimator_standard_error(s2), expectedSE, 1e-6);
 }
 
 @end

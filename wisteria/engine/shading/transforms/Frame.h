@@ -45,41 +45,41 @@ struct Frame {
 // helpers in shading space
 // assumes vector 'w' is already in local space
 
-inline float cosTheta(float3 w) {
+inline float cos_theta(float3 w) {
     return w.z;
 }
 
-inline float cos2Theta(float3 w) {
+inline float cos2_theta(float3 w) {
     return w.z * w.z;
 }
 
-inline float sin2Theta(float3 w) {
+inline float sin2_theta(float3 w) {
     // Using the identity: sin^2 + cos^2 = 1
-    return max(0.0f, 1.0f - cos2Theta(w));
+    return max(0.0f, 1.0f - cos2_theta(w));
 }
 
-inline float sinTheta(float3 w) {
-    return sqrt(sin2Theta(w));
+inline float sin_theta(float3 w) {
+    return sqrt(sin2_theta(w));
 }
 
-inline float tanTheta(float3 w) {
-    return sinTheta(w) / cosTheta(w);
+inline float tan_theta(float3 w) {
+    return sin_theta(w) / cos_theta(w);
 }
 
-inline float tan2Theta(float3 w) {
-    return sin2Theta(w) / cos2Theta(w);
+inline float tan2_theta(float3 w) {
+    return sin2_theta(w) / cos2_theta(w);
 }
 
-inline float cosPhi(float3 w) {
-    float sinT = sinTheta(w);
+inline float cos_phi(float3 w) {
+    float sinT = sin_theta(w);
     return (sinT == 0.0f) ? 1.0f : clamp(w.x / sinT, -1.0f, 1.0f);
 }
 
-inline float sinPhi(float3 w) {
-    float sinT = sinTheta(w);
+inline float sin_phi(float3 w) {
+    float sinT = sin_theta(w);
     return (sinT == 0.0f) ? 0.0f : clamp(w.y / sinT, -1.0f, 1.0f);
 }
 
-inline bool sameHemisphere(float3 w, float3 wp) {
+inline bool same_hemisphere(float3 w, float3 wp) {
     return w.z * wp.z > 0.0f;
 }

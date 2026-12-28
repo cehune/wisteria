@@ -15,7 +15,7 @@ using namespace wst;
 
 // reflectance factor even across a sphere
 inline Spectrum lambertian_eval(Spectrum albedo, float3 wo, float3 wi) {
-    if (!sameHemisphere(wo, wi)) return Spectrum(0.0);
+    if (!same_hemisphere(wo, wi)) return Spectrum(0.0);
     return albedo * InvPi; // albedo / pi = fr
 }
 
@@ -24,8 +24,8 @@ inline Spectrum lambertian_eval(Spectrum albedo, float3 wo, float3 wi) {
 // cosine in the original energy integral
 // cancels the cosine and pi terms in main integrator loop
 inline float lambertian_pdf(float3 wo, float3 wi) {
-    if (!sameHemisphere(wo, wi)) return 0.0f;
-    return abs(cosTheta(wi)) * InvPi;
+    if (!same_hemisphere(wo, wi)) return 0.0f;
+    return abs(cos_theta(wi)) * InvPi;
 }
 
 inline BSDFSample lambertian_sample(Spectrum albedo, float3 wo, float2 u) {
@@ -35,7 +35,7 @@ inline BSDFSample lambertian_sample(Spectrum albedo, float3 wo, float2 u) {
     BSDFSample bs;
     bs.wi = wi;
     bs.f = albedo * InvPi;
-    bs.pdf = square_to_cosine_hemisphere_pdf(abs(cosTheta(wi)));
+    bs.pdf = square_to_cosine_hemisphere_pdf(abs(cos_theta(wi)));
     bs.isDelta = false;
     return bs;
 }

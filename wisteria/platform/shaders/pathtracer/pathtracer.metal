@@ -59,7 +59,7 @@ kernel void raytrace_kernel(
     const device TextureEntry*            textures     [[buffer(8)]],
     const device Light*                   lights       [[buffer(9)]],
     constant uint&                        numLights    [[buffer(10)]],
-    constant float&                       envRadiance  [[buffer(11)]],
+    constant float&                       uniformSkyRadiance [[buffer(11)]],
     uint2                                 gid          [[thread_position_in_grid]])
 {
     uint W = outTex.get_width();
@@ -97,7 +97,7 @@ kernel void raytrace_kernel(
         auto hit = isect.intersect(r, accel);
         if (hit.type != intersection_type::triangle) {
             // TODO: separate background HDRI for camera rays (depth == 0)
-            Spectrum sky = env_radiance(envRadiance);
+            Spectrum sky = env_radiance(uniformSkyRadiance);
             if (!is_null_texture(envTex)) {
                 constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
                 sky = envTex.sample(skySampler, direction_to_equirect_uv(r.direction), level(0)).rgb;
@@ -142,8 +142,8 @@ kernel void raytrace_kernel(
                 float w = 1.0f;
                 if (!specularBounce) {
                     uint  numTri = inst.indexCount / 3u;
-                    float pLight = area_pdf_direction(pA, pB, pC, prevP, hitP, float(numTri)) / float(numLights);
-                    w = misWeight(bsdfPdf, pLight, STRATEGY_BSDF, kIntegratorMode);
+                    float pLight = area_light_pdf(pA, pB, pC, prevP, hitP, float(numTri)) / float(numLights);
+                    w = mis_weight(bsdfPdf, pLight, STRATEGY_BSDF, kIntegratorMode);
                 }
                 L += throughput * lt.radiance * w;
             }
@@ -185,9 +185,9 @@ kernel void raytrace_kernel(
                 if (shadowHit.type == intersection_type::none) {
                     float3   wiL   = frame.toLocal(ls.wi);
                     Spectrum f     = bsdf_eval(mat, wo, wiL);
-                    float    cosL  = abs(cosTheta(wiL));
+                    float    cosL  = abs(cos_theta(wiL));
                     float    pBsdf = bsdf_pdf(mat, wo, wiL);         // bsdf pdf for the light direction
-                    float    w     = misWeight(ls.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
+                    float    w     = mis_weight(ls.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
                     L += throughput * f * ls.Li * cosL / ls.pdf * w;
                 }
             }
@@ -198,7 +198,7 @@ kernel void raytrace_kernel(
         if (bs.pdf <= 0.0f) break;
 
         // throughput *= f * cos / pdf   ( == albedo for a Lambertian )
-        throughput *= bs.f * abs(cosTheta(bs.wi)) / bs.pdf;
+        throughput *= bs.f * abs(cos_theta(bs.wi)) / bs.pdf;
 
         // Russian Roulette
         // Clamped to [0, 0.95]: a dielectric's eta^2 radiance compression can push

@@ -13,22 +13,22 @@ using namespace wst;
 struct EnvSample { float3 wi; float2 uv; float pdf; };
 
 // since cdf is cumsum of weights, just undo the cumsum
-inline float cdfProbability(WST_DEVICE const float* cdf, uint_t i) {
+inline float cdf_probability(WST_DEVICE const float* cdf, uint_t i) {
     return i == 0 ? cdf[0] : cdf[i] - cdf[i - 1];
 }
 
-inline float envPixelPdf(WST_DEVICE const float* marginal,
-                         WST_DEVICE const float* conditional,
-                         uint_t width, uint_t height,
-                         uint_t row, uint_t col, float v) {
+inline float env_pixel_pdf(WST_DEVICE const float* marginal,
+                           WST_DEVICE const float* conditional,
+                           uint_t width, uint_t height,
+                           uint_t row, uint_t col, float v) {
     /* 
     PDF for selecting a pixel on the sphere from uv coords
     where each 'height level' disk of a sphere has the same amount of pixels
     for NEE
     */
     // probability to select that row and col
-    float p_row = cdfProbability(marginal, row);
-    float p_col = cdfProbability(conditional + row * width, col);
+    float p_row = cdf_probability(marginal, row);
+    float p_col = cdf_probability(conditional + row * width, col);
 
     // get pixel dimensions converted to a sphere
     float theta = float(Pi) * v;
@@ -40,10 +40,10 @@ inline float envPixelPdf(WST_DEVICE const float* marginal,
     return pixel_area > 0.0f ? p_row * p_col / pixel_area : 0.0f;
 }
 
-inline EnvSample envSample(WST_DEVICE const float* marginal,
-                           WST_DEVICE const float* conditional,
-                           uint_t width, uint_t height,
-                           float2 uPixel, float2 uJitter) {
+inline EnvSample env_sample(WST_DEVICE const float* marginal,
+                            WST_DEVICE const float* conditional,
+                            uint_t width, uint_t height,
+                            float2 uPixel, float2 uJitter) {
     /*
     Importance samples a direction from an equirectangular environment map.
     Picks a pixel with probability proportional to its weight 
@@ -56,9 +56,9 @@ inline EnvSample envSample(WST_DEVICE const float* marginal,
 
     wi is sampled direction toward env, uv is a matching point on the map
     */
-    uint_t row = sampleCdf(marginal, height, uPixel.y);
+    uint_t row = sample_cdf(marginal, height, uPixel.y);
     WST_DEVICE const float* rowCdf = conditional + row * width;
-    uint_t col = sampleCdf(rowCdf, width, uPixel.x);
+    uint_t col = sample_cdf(rowCdf, width, uPixel.x);
 
     // point inside of pixel using jitter
     EnvSample s;
@@ -66,16 +66,16 @@ inline EnvSample envSample(WST_DEVICE const float* marginal,
     s.uv.y = (float(row) + uJitter.y) / float(height);
 
     // get true direction
-    s.wi = equirectUvToDirection(s.uv);
+    s.wi = equirect_uv_to_direction(s.uv);
 
-    s.pdf = envPixelPdf(marginal, conditional, width, height, row, col, s.uv.y);
+    s.pdf = env_pixel_pdf(marginal, conditional, width, height, row, col, s.uv.y);
     return s;
 }
 
-inline float envPdf(WST_DEVICE const float* marginal,
-                    WST_DEVICE const float* conditional,
-                    uint_t width, uint_t height,
-                    float3 wi) {
+inline float env_pdf(WST_DEVICE const float* marginal,
+                     WST_DEVICE const float* conditional,
+                     uint_t width, uint_t height,
+                     float3 wi) {
     /* 
     PDF of selecting a given pixel based on the direction 
     for BSDF weighting
@@ -92,5 +92,5 @@ inline float envPdf(WST_DEVICE const float* marginal,
     if (col >= width)  col = width - 1;
     if (row >= height) row = height - 1;
 
-    return envPixelPdf(marginal, conditional, width, height, row, col, uv.y);
+    return env_pixel_pdf(marginal, conditional, width, height, row, col, uv.y);
 }

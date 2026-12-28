@@ -12,7 +12,7 @@
 #pragma once
 #include "../common/Common.h"
 #include "../common/Spectrum.h"
-#include "LightGeometry.h"      // area_pdf_direction
+#include "LightGeometry.h"      // area_light_pdf
 using namespace wst;
 
 struct LightSample {
@@ -42,7 +42,7 @@ inline LightSample light_sample_area(float3 A, float3 B, float3 C,
     LightSample s;
     s.wi   = wi;
     s.dist = dist;
-    s.pdf  = area_pdf_direction(A, B, C, refP, lp, float(numTri));
+    s.pdf  = area_light_pdf(A, B, C, refP, lp, float(numTri));
     s.Li   = (twoSided || dot(-wi, n) > 0.0f) ? radiance : Spectrum(0.0f);
     return s;
 }

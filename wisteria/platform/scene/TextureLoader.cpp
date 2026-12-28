@@ -74,7 +74,7 @@ EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path) {
     std::span<const float> rgba(data, 4 * size_t(width) * size_t(height));
 
     // weights for HDRI MIS
-    std::vector<float> weights = hdriEnvWeights(rgba, width, height);
+    std::vector<float> weights = hdri_env_weights(rgba, width, height);
     map.distribution = build_distribution_2d(weights, width, height);
     stbi_image_free(data);
 
