@@ -39,6 +39,29 @@ def read_pfm(file_path: Path) -> np.ndarray:
         # PFM stores rows bottom-to-top; flip vertically for PNG/standard display
         return np.flipud(image)
 
+# equal to engine/shading/common/ToneMap.h
+# so this should match specifically
+# since the headless path is specifically based on the accumulation texture, it doesn't
+# have tone mapping built in
+def tone_map_neutral(c: np.ndarray) -> np.ndarray:
+    """"""
+    start, fade = 0.8 - 0.04, 0.15
+    low = c.min(axis=-1, keepdims=True)
+    c = c - np.where(low < 0.08, low - 6.25 * low * low, 0.04)
+
+    peak = c.max(axis=-1, keepdims=True)
+    squeezed = np.maximum(peak, start)  # avoids dividing by zero where the curve isn't used
+    d = 1.0 - start
+    new_peak = 1.0 - d * d / (squeezed + d - start)
+    t = 1.0 - 1.0 / (fade * (squeezed - new_peak) + 1.0)
+    bright = c * (new_peak / squeezed) * (1.0 - t) + new_peak * t
+    return np.where(peak < start, c, bright)
+
+
+def linear_to_srgb(c: np.ndarray) -> np.ndarray:
+    c = np.clip(c, 0.0, 1.0)
+    return np.where(c > 0.0031308, 1.055 * np.power(c, 1.0 / 2.4) - 0.055, c * 12.92)
+
 
 def main():
     if len(sys.argv) < 2:
@@ -63,11 +86,13 @@ def main():
     # 1. Clamp negative values caused by Monte Carlo sample noise
     hdr_data = np.maximum(hdr_data, 0.0)
 
-    # 2. Reinhard tonemapping (compresses HDR values > 1.0 down into printable range)
-    tonemapped = hdr_data / (1.0 + hdr_data)
+    # 2. Tone map (compresses HDR values > 1.0 down into printable range)
+    if hdr_data.ndim == 2:  # grayscale: the curve needs three channels
+        hdr_data = np.repeat(hdr_data[..., None], 3, axis=-1)
+    tonemapped = tone_map_neutral(hdr_data)
 
-    # 3. Gamma 2.2 correction (Linear space -> sRGB display space)
-    srgb = np.power(tonemapped, 1.0 / 2.2)
+    # 3. Linear space -> sRGB display space
+    srgb = linear_to_srgb(tonemapped)
 
     # 4. Scale to 8-bit uint8 [0, 255]
     ldr_data = (srgb * 255.0).clip(0, 255).astype(np.uint8)

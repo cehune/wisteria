@@ -10,6 +10,7 @@
 #include "../common/Types.h"
 #include "../../../engine/shading/common/SharedTypes.h"
 #include "../../../engine/shading/common/Spectrum.h"
+#include "../../../engine/shading/common/ToneMap.h"
 #include "../../../engine/shading/transforms/Frame.h"
 #include "../../../engine/shading/transforms/Spherical.h"
 #include "../../../engine/shading/lights/EnvironmentSampling.h"
@@ -30,6 +31,10 @@ constant int kIntegratorMode = INTEGRATOR_MIS;
 constant uint kMaxDepth   = 32;
 constant uint kMinRRDepth = 3;
 
+// Display brightness for tonemapping
+// TODO: make this adjustable at runtime
+constant float kExposure = 0.0f;
+
 // Constant environment light
 inline Spectrum env_radiance(float radiance) {
     return Spectrum(radiance);
@@ -41,8 +46,8 @@ inline Spectrum env_radiance(texture2d<float, access::sample> envTex, float2 uv)
     return envTex.sample(skySampler, uv, level(0)).rgb;
 }
 
-// linear HDR -> sRGB for the 8-bit display target. Accumulation stays linear;
-// only the display copy is encoded. Clamps to [0,1] (bright emitters clip to white).
+// linear HDR -> sRGB for the 8-bit display target, not affecting the accumulation buffer!!!
+// expects a tone mapped color
 inline float3 linear_to_srgb(float3 c) {
     c = clamp(c, 0.0f, 1.0f);
     float3 lo = c * 12.92f;
@@ -284,5 +289,6 @@ kernel void raytrace_kernel(
     }
     accumTex.write(float4(est.mu, est.n), gid);            // linear HDR — keep accumulation linear
     moment2Tex.write(float4(est.m2), gid);                 // second moment of luminance
-    outTex.write(float4(linear_to_srgb(est.mu), 1.0f), gid);   // encoded copy for display
+    float3 display = tone_map_neutral(expose(est.mu, kExposure));
+    outTex.write(float4(linear_to_srgb(display), 1.0f), gid);  // encoded copy for display
 }
