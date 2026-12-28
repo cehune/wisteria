@@ -17,6 +17,29 @@ inline float cdfProbability(WST_DEVICE const float* cdf, uint_t i) {
     return i == 0 ? cdf[0] : cdf[i] - cdf[i - 1];
 }
 
+inline float envPixelPdf(WST_DEVICE const float* marginal,
+                         WST_DEVICE const float* conditional,
+                         uint_t width, uint_t height,
+                         uint_t row, uint_t col, float v) {
+    /* 
+    PDF for selecting a pixel on the sphere from uv coords
+    where each 'height level' disk of a sphere has the same amount of pixels
+    for NEE
+    */
+    // probability to select that row and col
+    float p_row = cdfProbability(marginal, row);
+    float p_col = cdfProbability(conditional + row * width, col);
+
+    // get pixel dimensions converted to a sphere
+    float theta = float(Pi) * v;
+    float pixel_height = float(Pi) / float(height);
+    float pixel_width = 2.0f * float(Pi) / float(width) * sin(theta);
+
+    // a pixel has no width at the poles, so avoid dividing by zero
+    float pixel_area = pixel_height * pixel_width;
+    return pixel_area > 0.0f ? p_row * p_col / pixel_area : 0.0f;
+}
+
 inline EnvSample envSample(WST_DEVICE const float* marginal,
                            WST_DEVICE const float* conditional,
                            uint_t width, uint_t height,
@@ -45,12 +68,29 @@ inline EnvSample envSample(WST_DEVICE const float* marginal,
     // get true direction
     s.wi = equirectUvToDirection(s.uv);
 
-    // get pdf, based on change of variables from uv to sphere
-    // pdf(uv) is the weight, then the scale is based on spherical area
-    float pixelProb = cdfProbability(marginal, row) * cdfProbability(rowCdf, col);
-    float sinTheta = sin(float(Pi) * s.uv.y);
-    float pixelSolidAngle = (2.0f * float(Pi) / float(width))
-                          * (float(Pi) / float(height)) * sinTheta;
-    s.pdf = pixelSolidAngle > 0.0f ? pixelProb / pixelSolidAngle : 0.0f;
+    s.pdf = envPixelPdf(marginal, conditional, width, height, row, col, s.uv.y);
     return s;
+}
+
+inline float envPdf(WST_DEVICE const float* marginal,
+                    WST_DEVICE const float* conditional,
+                    uint_t width, uint_t height,
+                    float3 wi) {
+    /* 
+    PDF of selecting a given pixel based on the direction 
+    for BSDF weighting
+    */
+    // direction to a point on the image
+    float2 uv = direction_to_equirect_uv(wi);
+    float u = uv.x - floor(uv.x);  // wrap around
+
+    // point on the image to the pixel containing it
+    uint_t col = uint_t(u * float(width));
+    uint_t row = uint_t(uv.y * float(height));
+
+    // a uv of exactly 1 would land one past the last pixel
+    if (col >= width)  col = width - 1;
+    if (row >= height) row = height - 1;
+
+    return envPixelPdf(marginal, conditional, width, height, row, col, uv.y);
 }

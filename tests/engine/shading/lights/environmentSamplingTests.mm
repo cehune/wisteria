@@ -7,6 +7,7 @@
 #include <vector>
 #include "engine/shading/common/Cdf.h"
 #include "engine/shading/lights/EnvironmentSampling.h"
+#include "engine/shading/lights/EnvironmentWeights.h"
 #include "../TestUtils.h"
 
 @interface environmentSamplingTests : XCTestCase
@@ -43,6 +44,36 @@
     EnvSample s = envSample(d.marginal.data(), d.conditional.data(), 4, 2, f2(0, 0), f2(0.5f, 0.5f));
     XCTAssertEqualWithAccuracy(s.uv.x, 0.375f, 1e-6f);
     XCTAssertEqualWithAccuracy(s.uv.y, 0.25f, 1e-6f);
+}
+
+// envPdf and envSample have the same pdf for a given direction
+- (void)testEnvPdfMatchesEnvSample {
+    std::vector<float> weights = {1, 1, 1, 5,
+                                  3, 3, 6, 12};
+    Distribution2D d = build_distribution_2d(weights, 4, 2);
+
+    const int n = 16;
+    for (int i = 0; i < n * n * n; i++) {
+        float a = (i % n + 0.5f) / n, b = (i / n % n + 0.5f) / n, c = (i / (n * n) + 0.5f) / n;
+        EnvSample s = envSample(d.marginal.data(), d.conditional.data(), 4, 2, f2(a, b), f2(a, c));
+        float pdf = envPdf(d.marginal.data(), d.conditional.data(), 4, 2, s.wi);
+        XCTAssertEqualWithAccuracy(pdf, s.pdf, 1e-3f * s.pdf);
+    }
+}
+
+// a fully white image has a pdf of 1 / (area of the sphere) for every direction
+- (void)testWhiteSkyPdfIsUniform {
+    const uint32_t width = 8, height = 64;
+    std::vector<float> rgba(4 * width * height, 1.0f);
+    Distribution2D d = build_distribution_2d(hdriEnvWeights(rgba, width, height), width, height);
+
+    for (uint32_t row = 0; row < height; row++) {
+        for (uint32_t col = 0; col < width; col++) {
+            simd_float3 wi = equirectUvToDirection(f2((col + 0.5f) / width, (row + 0.5f) / height));
+            float pdf = envPdf(d.marginal.data(), d.conditional.data(), width, height, wi);
+            XCTAssertEqualWithAccuracy(pdf, 1.0f / (4.0f * (float)M_PI), 1e-4f);
+        }
+    }
 }
 
 @end
