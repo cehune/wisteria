@@ -12,6 +12,7 @@
 #include "../../../engine/shading/common/Spectrum.h"
 #include "../../../engine/shading/transforms/Frame.h"
 #include "../../../engine/shading/transforms/Spherical.h"
+#include "../../../engine/shading/lights/EnvironmentSampling.h"
 #include "../../../engine/shading/bxdf/Bsdf.h"
 #include "../common/Sampler/IndependentSampler.h"
 #include "../common/Light.h"
@@ -30,9 +31,14 @@ constant uint kMaxDepth   = 32;
 constant uint kMinRRDepth = 3;
 
 // Constant environment light
-// TODO: add HDRI
 inline Spectrum env_radiance(float radiance) {
     return Spectrum(radiance);
+}
+
+// HDRI environment light. Nearest, because env_sample picks whole pixels by their own brightness
+inline Spectrum env_radiance(texture2d<float, access::sample> envTex, float2 uv) {
+    constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
+    return envTex.sample(skySampler, uv, level(0)).rgb;
 }
 
 // linear HDR -> sRGB for the 8-bit display target. Accumulation stays linear;
@@ -60,6 +66,8 @@ kernel void raytrace_kernel(
     const device Light*                   lights       [[buffer(9)]],
     constant uint&                        numLights    [[buffer(10)]],
     constant float&                       uniformSkyRadiance [[buffer(11)]],
+    const device float*                   envMarginal    [[buffer(12)]],
+    const device float*                   envConditional [[buffer(13)]],
     uint2                                 gid          [[thread_position_in_grid]])
 {
     uint W = outTex.get_width();
@@ -88,6 +96,11 @@ kernel void raytrace_kernel(
     Spectrum L          = Spectrum(0.0f);
     intersector<triangle_data, instancing> isect;
 
+    // hdri cdf buffers
+    bool hasEnvMap = !is_null_texture(envTex);
+    uint envW = hasEnvMap ? envTex.get_width()  : 0u;
+    uint envH = hasEnvMap ? envTex.get_height() : 0u;
+
     // MIS carry-state across bounces
     float  bsdfPdf        = 1.0f;        // solid-angle pdf of the bsdf sample that made ray r
     bool   specularBounce = true;        // camera ray: NEE can't have sampled it
@@ -98,11 +111,16 @@ kernel void raytrace_kernel(
         if (hit.type != intersection_type::triangle) {
             // TODO: separate background HDRI for camera rays (depth == 0)
             Spectrum sky = env_radiance(uniformSkyRadiance);
-            if (!is_null_texture(envTex)) {
-                constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
-                sky = envTex.sample(skySampler, direction_to_equirect_uv(r.direction), level(0)).rgb;
+            float    w   = 1.0f;   // the constant sky has no NEE, so it keeps full weight
+            if (hasEnvMap) {
+                sky = env_radiance(envTex, direction_to_equirect_uv(r.direction));
+                // weighted against the NEE that targeted the sky from the previous vertex
+                if (!specularBounce) {
+                    float pEnv = env_pdf(envMarginal, envConditional, envW, envH, r.direction);
+                    w = mis_weight(bsdfPdf, pEnv, STRATEGY_BSDF, kIntegratorMode);
+                }
             }
-            L += throughput * sky;
+            L += throughput * sky * w;
             break;
         }
 
@@ -189,6 +207,37 @@ kernel void raytrace_kernel(
                     float    pBsdf = bsdf_pdf(mat, wo, wiL);         // bsdf pdf for the light direction
                     float    w     = mis_weight(ls.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
                     L += throughput * f * ls.Li * cosL / ls.pdf * w;
+                }
+            }
+        }
+
+        // --- NEE: aim a second shadow ray at the HDRI ---
+        if (!bsdf_is_delta(mat) && hasEnvMap) {
+            float2    uPixel  = next_2d(rng);
+            float2    uJitter = next_2d(rng);
+            EnvSample es = env_sample(envMarginal, envConditional, envW, envH, uPixel, uJitter);
+
+            float3   wiL = frame.toLocal(es.wi);
+            Spectrum f   = bsdf_eval(mat, wo, wiL);
+
+            if (es.pdf > 0.0f && !is_black(f)) {
+                float3 sOffN = (dot(es.wi, ns) > 0.0f) ? ns : -ns;
+
+                ray shadowRay;
+                shadowRay.origin       = hitP + sOffN * 1e-3f;
+                shadowRay.direction    = es.wi;
+                shadowRay.min_distance = 1e-4f;
+                shadowRay.max_distance = INFINITY;   // the sky is behind everything
+
+                intersector<triangle_data, instancing> shadowIsect;
+                shadowIsect.accept_any_intersection(true);
+                auto shadowHit = shadowIsect.intersect(shadowRay, accel);
+
+                if (shadowHit.type == intersection_type::none) {
+                    Spectrum sky   = env_radiance(envTex, es.uv);
+                    float    pBsdf = bsdf_pdf(mat, wo, wiL);
+                    float    w     = mis_weight(es.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
+                    L += throughput * f * sky * abs(cos_theta(wiL)) / es.pdf * w;
                 }
             }
         }

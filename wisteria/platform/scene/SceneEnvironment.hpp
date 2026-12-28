@@ -9,12 +9,12 @@
 //
 #pragma once
 #include <Metal/Metal.hpp>
-#include "engine/shading/common/Cdf.h"
 
 struct EnvironmentMap {
-    // TODO: build directly into the shared MTL::Buffers instead of keeping CPU copies (2x memory)
     NS::SharedPtr<MTL::Texture> texture;
-    Distribution2D distribution;
+    // CDFs to get pdf for importance sampling
+    NS::SharedPtr<MTL::Buffer> marginal; // in row
+    NS::SharedPtr<MTL::Buffer> conditional; // over all rows
 };
 
 struct SceneEnvironment {

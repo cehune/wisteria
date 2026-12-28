@@ -162,6 +162,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
     MTL::Buffer* ib = pool.indexBuffer();
     uint32_t numLights = _scene->numLights();
     float envRadiance = _scene->environment().radiance;
+    const EnvironmentMap& envHDRI = _scene->environment().envHDRI;
 
     // run the kernel function per pixel per thread, (makes as many threads as pixels)
     NS::UInteger tw = _pso->threadExecutionWidth();
@@ -187,7 +188,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         enc->setTexture(_offscreen, 0);
         enc->setTexture(_accumulation, 1);
         enc->setTexture(_moment2, 2);
-        enc->setTexture(_scene->environment().envHDRI.texture.get(), 3);
+        enc->setTexture(envHDRI.texture.get(), 3);
         enc->setBuffer(vb,            0, 0);   // mega VB — for normal re-fetch on hit
         enc->setBuffer(ib,            0, 1);   // mega IB
         enc->setBuffer(_cameraBuffer, 0, 3);
@@ -210,6 +211,16 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         enc->setBuffer(_scene->lightBuffer(), 0, 9);
         enc->setBytes(&numLights, sizeof(uint32_t), 10);
         enc->setBytes(&envRadiance, sizeof(float), 11);
+
+        // CDFs for sampling the HDRI
+        if (envHDRI.texture) {
+            enc->setBuffer(envHDRI.marginal.get(),    0, 12);
+            enc->setBuffer(envHDRI.conditional.get(), 0, 13);
+        } else { // never read without a texture, but the slots can't be left empty
+            const float dummy = 0.0f;
+            enc->setBytes(&dummy, sizeof(float), 12);
+            enc->setBytes(&dummy, sizeof(float), 13);
+        }
 
         enc->dispatchThreads(threadsPerGrid, threadsPerGroup);
         enc->endEncoding();

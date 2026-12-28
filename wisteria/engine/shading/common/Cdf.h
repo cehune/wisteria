@@ -30,6 +30,7 @@ inline double build_cdf(std::span<const float> weights, std::span<float> out) {
 
 // following pbrts pattern of naming
 struct Distribution2D {
+    // TODO: nothing reads width/height yet maybe remove later
     size_t width = 0;
     size_t height = 0;
     std::vector<float> conditional;   // width * height of cdfs per row

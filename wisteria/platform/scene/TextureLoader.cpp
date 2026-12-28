@@ -58,6 +58,11 @@ NS::SharedPtr<MTL::Texture> loadColorTexture(MTL::Device* device, const std::str
     return load8BitTexture(device, path, MTL::PixelFormatRGBA8Unorm_sRGB);
 }
 
+static NS::SharedPtr<MTL::Buffer> uploadCdf(MTL::Device* device, const std::vector<float>& cdf) {
+    return NS::TransferPtr(device->newBuffer(cdf.data(), cdf.size() * sizeof(float),
+                                             MTL::ResourceStorageModeShared));
+}
+
 EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path) {
     // load texture, but uploading in a float format for HDRI's larger intensity range
     int width, height, channels;
@@ -75,7 +80,9 @@ EnvironmentMap loadHDRITexture(MTL::Device* device, const std::string& path) {
 
     // weights for HDRI MIS
     std::vector<float> weights = hdri_env_weights(rgba, width, height);
-    map.distribution = build_distribution_2d(weights, width, height);
+    Distribution2D distribution = build_distribution_2d(weights, width, height);
+    map.marginal    = uploadCdf(device, distribution.marginal);
+    map.conditional = uploadCdf(device, distribution.conditional);
     stbi_image_free(data);
 
     return map;
