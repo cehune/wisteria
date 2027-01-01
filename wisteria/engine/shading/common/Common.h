@@ -2,6 +2,7 @@
 //  Common.h
 //  wisteria
 //
+//  Created by celine on 2026-07-02.
 //  Cross-compile math vocabulary shared by CPU (simd) and Metal (metal_stdlib).
 //
 //  Scoped-namespace injection: the backend namespace is pulled INTO `wst` rather

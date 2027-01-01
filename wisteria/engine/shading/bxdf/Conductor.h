@@ -143,11 +143,7 @@ inline float conductor_pdf(float alpha, float3 wo, float3 wi) {
 // Samples a reflection ray, returning the vector, evaluated BRDF, and solid-angle PDF.
 inline BSDFSample conductor_sample(float3 albedo, float3 etaT, float3 k, bool hasComplexIOR,
                                     float alpha, float3 wo, float2 u) {
-    BSDFSample bs;
-    bs.wi      = float3(0.0f);
-    bs.f       = float3(0.0f);
-    bs.pdf     = 0.0f;
-    bs.isDelta = false;   // GGX conductor is always a continuous (glossy) lobe
+    BSDFSample bs{};   // zeroed: pdf = 0 means no valid sample
 
     if (wo.z <= 0.0f) return bs;
 
@@ -156,7 +152,7 @@ inline BSDFSample conductor_sample(float3 albedo, float3 etaT, float3 k, bool ha
     float3 m = ggx_sample_vndf(wo, alpha, u);
 
     // reflect wo across the microfacet normal to get the incoming ray wi
-    bs.wi = normalize(2.0f * dot(wo, m) * m - wo);
+    bs.wi = normalize(reflect(-wo, m));
 
     // reject reflections that bounce beneath the geometric surface
     if (bs.wi.z <= 0.0f) return bs;
@@ -171,10 +167,7 @@ inline BSDFSample conductor_sample(float3 albedo, float3 etaT, float3 k, bool ha
 // Perfectly smooth conductor only reflects
 inline BSDFSample conductor_smooth_sample(float3 albedo, float3 etaT, float3 k, bool hasComplexIOR,
                                            float3 wo) {
-    BSDFSample bs;
-    bs.wi      = float3(0.0f);
-    bs.f       = float3(0.0f);
-    bs.pdf     = 0.0f;
+    BSDFSample bs{};
     bs.isDelta = true;
 
     if (wo.z <= 0.0f) return bs;

@@ -2,6 +2,7 @@
 //  FlyController.hpp
 //  wisteria
 //
+//  Created by celine on 2026-06-27.
 //  WASD + mouse-look fly camera for scene design.
 //
 #pragma once

@@ -9,7 +9,7 @@
 #include <Metal/Metal.hpp>
 #include "engine/scene/Mesh.hpp"
 #include "engine/scene/Core.hpp"
-#include "engine/scene/Material.hpp"
+#include "engine/shading/common/SharedTypes.h"
 #include "engine/io/MeshLoader.hpp"
 #include "engine/scene/Presets.hpp"
 #include "SceneGeometryPool.hpp"

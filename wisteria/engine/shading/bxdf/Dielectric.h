@@ -17,6 +17,17 @@ dialectrics have an eta which is the index of reflaction. Basically how much
 it slows down light. 
 */
 
+// eta on each side of the surface: wo above (+z) means we're coming from air
+struct EtaPair {
+  float etaI; // side wo is on
+  float etaT; // other side
+};
+
+inline EtaPair get_eta_pair(float eta, float3 wo) {
+  if (wo.z > 0.0f) return { 1.0f, eta };
+  return { eta, 1.0f };
+}
+
 struct DielectricDirectionComponents {
   float etaI;
   float etaT;
@@ -35,8 +46,9 @@ inline DielectricDirectionComponents get_dielectric_direction_components(float e
       return d;
   }
 
-  d.etaI = (wo.z > 0.0f) ? 1.0f : eta;
-  d.etaT = (wo.z > 0.0f) ? eta : 1.0f;
+  EtaPair etas = get_eta_pair(eta, wo);
+  d.etaI = etas.etaI;
+  d.etaT = etas.etaT;
   // check if reflection or transmission
   d.isReflection = (wo.z * wi.z > 0.0f); // if on same axis, its reflection
 
@@ -94,15 +106,15 @@ inline FresnelResult fresnel_dielectric(float cosThetaI, float etaI, float etaT)
   }
 
   // snells law, interior angle, determines how much it should refract inside
-  float sinThetaI = max(0.0f, 1.0f - cosThetaI * cosThetaI);
-  float sinThetaT = (etaI / etaT) * (etaI / etaT) * sinThetaI;
+  float sin2ThetaI = max(0.0f, 1.0f - cosThetaI * cosThetaI);
+  float sin2ThetaT = (etaI / etaT) * (etaI / etaT) * sin2ThetaI;
 
   // total internal reflection check, big pass around!!
-  if (sinThetaT >= 1.0f) {
+  if (sin2ThetaT >= 1.0f) {
         return { 1.0f, 0.0f };
     }
 
-  float cosThetaT = sqrt(1.0f - sinThetaT);
+  float cosThetaT = sqrt(1.0f - sin2ThetaT);
 
   // fresnel terms, describe reflection and transmission of light at boundary
   // between media. Parallel is the component of light vibrating parallel to the plane of incidence,
@@ -182,11 +194,7 @@ inline float dielectric_pdf(float alpha, float eta, float3 wo, float3 wi) {
 }
 
 inline BSDFSample dielectric_sample(float3 albedo, float alpha, float eta, float3 wo, float2 u, float uDiscrete) {
-    BSDFSample bs;
-    bs.wi      = float3(0.0f);
-    bs.f       = float3(0.0f);
-    bs.pdf     = 0.0f;
-    bs.isDelta = false;
+    BSDFSample bs{};   // zeroed: pdf = 0 means no valid sample
 
     if (wo.z == 0.0f) return bs;
 
@@ -199,19 +207,18 @@ inline BSDFSample dielectric_sample(float3 albedo, float alpha, float eta, float
     if (wo.z < 0.0f) m = -m; // Flip back to match the tracking hemisphere
 
     // determine relative IOR context
-    float etaI = (wo.z > 0.0f) ? 1.0f : eta;
-    float etaT = (wo.z > 0.0f) ? eta : 1.0f;
+    EtaPair etas = get_eta_pair(eta, wo);
 
-    FresnelResult fr = fresnel_dielectric(abs(dot(wo, m)), etaI, etaT);
+    FresnelResult fr = fresnel_dielectric(abs(dot(wo, m)), etas.etaI, etas.etaT);
 
     // stochastically choose Reflection or Refraction
     if (uDiscrete < fr.F) {
         // Reflection
-        bs.wi = normalize(2.0f * dot(wo, m) * m - wo);
+        bs.wi = normalize(reflect(-wo, m));
         if (wo.z * bs.wi.z <= 0.0f) return bs; // Guard against macro-horizon failure
     } else {
         // Refraction (Snell's Law)
-        float etaRatio = etaI / etaT;
+        float etaRatio = etas.etaI / etas.etaT;
         float cosThetaI = dot(wo, m);
         bs.wi = normalize((etaRatio * cosThetaI - fr.cosThetaT) * m - etaRatio * wo);
         if (wo.z * bs.wi.z >= 0.0f) return bs; // Must cross macro-horizon
@@ -225,24 +232,16 @@ inline BSDFSample dielectric_sample(float3 albedo, float alpha, float eta, float
 }
 
 inline BSDFSample dielectric_smooth_sample(float3 albedo, float eta, float3 wo, float uDiscrete) {
-    BSDFSample bs;
-    bs.wi      = float3(0.0f);
-    bs.f       = float3(0.0f);
-    bs.pdf     = 0.0f;
+    BSDFSample bs{};
     bs.isDelta = true; // specular
 
     if (wo.z == 0.0f) return bs;
 
-    // microfacet normal is exactly the surface normal
-    float3 m = float3{0.0f, 0.0f, sign(wo.z)};    
-    if (wo.z < 0.0f) m = -m; // Flip back to match the tracking hemisphere
-
     // determine relative IOR context
-    float etaI = (wo.z > 0.0f) ? 1.0f : eta;
-    float etaT = (wo.z > 0.0f) ? eta : 1.0f;
+    EtaPair etas = get_eta_pair(eta, wo);
 
-    // fresnel reflectance
-    FresnelResult fr = fresnel_dielectric(abs(dot(wo, m)), etaI, etaT);
+    // fresnel reflectance, the microfacet normal is exactly the surface normal
+    FresnelResult fr = fresnel_dielectric(abs(wo.z), etas.etaI, etas.etaT);
 
     // stochastically choose Reflection or Refraction
     if (uDiscrete < fr.F) {
@@ -253,7 +252,7 @@ inline BSDFSample dielectric_smooth_sample(float3 albedo, float eta, float3 wo, 
         bs.pdf = fr.F;
     } else {
         // Refraction (Snell's Law)
-        float etaRatio = etaI * (1.0f / etaT);
+        float etaRatio = etas.etaI / etas.etaT;
         bs.wi.x = -etaRatio * wo.x;
         bs.wi.y = -etaRatio * wo.y;
         bs.wi.z  = -fr.cosThetaT * sign(wo.z);

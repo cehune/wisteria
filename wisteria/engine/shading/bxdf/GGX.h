@@ -7,8 +7,7 @@
 
 #pragma once
 #include "../common/Common.h"
-#include "../common/SharedTypes.h"
-#include "BsdfSample.h"
+#include "../transforms/Frame.h"
 
 using namespace wst;
 
@@ -31,17 +30,10 @@ inline float ggx_ndf(float3 m, float alpha) {
 
 // cloaking ratio for a single direction w given the surface roughness alpha
 inline float ggx_lambda(float3 w, float alpha) {
-    float cosTheta = w.z;
-    if (cosTheta <= 0.0f) return 0.0f;
+    if (cos_theta(w) <= 0.0f) return 0.0f;
 
-    float cosTheta2 = cosTheta * cosTheta;
-    float alpha2    = alpha * alpha;
-    
-    // pure geometric tangent calculation: tan^2 = sin^2 / cos^2
-    float tanTheta2 = (1.0f - cosTheta2) / cosTheta2;
-    
     // Smith Lambda func
-    float numerator = -1.0f + sqrt(1.0f + alpha2 * tanTheta2);
+    float numerator = -1.0f + sqrt(1.0f + alpha * alpha * tan2_theta(w));
     return numerator * 0.5f;
 }
 

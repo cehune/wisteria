@@ -27,17 +27,17 @@ inline float env_pixel_pdf(WST_DEVICE const float* marginal,
     for NEE
     */
     // probability to select that row and col
-    float p_row = cdf_probability(marginal, row);
-    float p_col = cdf_probability(conditional + row * width, col);
+    float pRow = cdf_probability(marginal, row);
+    float pCol = cdf_probability(conditional + row * width, col);
 
     // get pixel dimensions converted to a sphere
-    float theta = float(Pi) * v;
-    float pixel_height = float(Pi) / float(height);
-    float pixel_width = 2.0f * float(Pi) / float(width) * sin(theta);
+    float theta = Pi * v;
+    float pixelHeight = Pi / float(height);
+    float pixelWidth = 2.0f * Pi / float(width) * sin(theta);
 
     // a pixel has no width at the poles, so avoid dividing by zero
-    float pixel_area = pixel_height * pixel_width;
-    return pixel_area > 0.0f ? p_row * p_col / pixel_area : 0.0f;
+    float pixelArea = pixelHeight * pixelWidth;
+    return pixelArea > 0.0f ? pRow * pCol / pixelArea : 0.0f;
 }
 
 inline EnvSample env_sample(WST_DEVICE const float* marginal,

@@ -25,7 +25,7 @@ inline Spectrum lambertian_eval(Spectrum albedo, float3 wo, float3 wi) {
 // cancels the cosine and pi terms in main integrator loop
 inline float lambertian_pdf(float3 wo, float3 wi) {
     if (!same_hemisphere(wo, wi)) return 0.0f;
-    return abs(cos_theta(wi)) * InvPi;
+    return square_to_cosine_hemisphere_pdf(abs(cos_theta(wi)));
 }
 
 inline BSDFSample lambertian_sample(Spectrum albedo, float3 wo, float2 u) {
@@ -34,8 +34,8 @@ inline BSDFSample lambertian_sample(Spectrum albedo, float3 wo, float2 u) {
 
     BSDFSample bs;
     bs.wi = wi;
-    bs.f = albedo * InvPi;
-    bs.pdf = square_to_cosine_hemisphere_pdf(abs(cos_theta(wi)));
+    bs.f = lambertian_eval(albedo, wo, wi);
+    bs.pdf = lambertian_pdf(wo, wi);
     bs.isDelta = false;
     return bs;
 }

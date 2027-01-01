@@ -21,7 +21,7 @@ inline std::vector<float> hdri_env_weights(std::span<const float> rgba, size_t w
         // theta is the angle from straight up to the center of this row
         // sin(theta) is the radius of this row's ring on the unit sphere, and
         // scales the weight by how much of the sphere the row covers.
-        float theta = float(Pi) * (float(y) + 0.5f) / float(height);
+        float theta = Pi * (float(y) + 0.5f) / float(height);
         float sinTheta = std::sin(theta);
 
         for (size_t x = 0; x < width; x++) {

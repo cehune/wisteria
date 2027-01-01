@@ -2,6 +2,7 @@
 //  PFM.h
 //  wisteria
 //
+//  Created by celine on 2026-07-28.
 //  Minimal Portable FloatMap (PFM) writer: linear HDR, lossless, zero deps.
 //  Input is the RGBA32F accumulation readback (4 floats/pixel, row 0 = TOP, the
 //  Metal texture order). We emit RGB only -- the alpha channel is the per-pixel
