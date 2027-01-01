@@ -59,14 +59,16 @@ static double triSolidAngle(simd_float3 refP, simd_float3 A, simd_float3 B, simd
     XCTAssertEqualWithAccuracy(s.dist, 3.0f, 1e-5f);
     XCTAssertEqualWithAccuracy(s.wi.z, 1.0f, 1e-5f);
     XCTAssertEqual(s.pdf, 1.0f);
-    XCTAssertEqualWithAccuracy(s.Li.x, 7.0f, 1e-6f);
+    XCTAssertEqualWithAccuracy(s.Li.x, 7.0f / 9.0f, 1e-6f);   // intensity / dist^2
+    XCTAssertTrue(s.isDelta);
 }
 
 - (void)testDirectionalLight {
     LightSample s = light_sample_directional(f3(0,0,-1), f3(2,2,2));
     XCTAssertEqualWithAccuracy(s.wi.z, 1.0f, 1e-5f);   // wi = -dir
     XCTAssertEqual(s.pdf, 1.0f);
-    XCTAssertTrue(std::isinf(s.dist));
+    XCTAssertEqual(s.dist, FLT_MAX);
+    XCTAssertTrue(s.isDelta);
     XCTAssertEqualWithAccuracy(s.Li.x, 2.0f, 1e-6f);
 }
 

@@ -4,9 +4,7 @@
 //
 //  
 //  Created by celine on 2026-07-09.
-//. BxDF dispatch: the integrator talks to bsdf_sample / bsdf_eval / bsdf_pdf and never
-//  names a concrete BRDF. Routing is on Material.type. All three share the same
-//  BSDFSample / solid-angle-pdf contract, so MIS works uniformly across materials.
+//. BxDF dispatch
 //
 
 #pragma once
@@ -29,17 +27,14 @@ inline float bsdf_alpha(Material mat) {
     return r * r;
 }
 
-// True for materials whose current lobe is a Dirac delta (perfect mirror/refraction) --
-// zero-roughness dielectric or conductor. See BsdfSample.h's isDelta doc.
+// True for materials who perfectly reflect
 inline bool bsdf_is_delta(Material mat) {
     return (mat.type == MATERIAL_DIELECTRIC || mat.type == MATERIAL_CONDUCTOR)
         && mat.roughness <= 0.0f;
 }
 
-// uDiscrete: extra 1D sample used only by materials that stochastically choose between
-// multiple lobes (e.g. dielectric reflection vs. transmission). Ignored otherwise --
-// smooth conductor has only one outcome (reflection), so it never touches uDiscrete.
 inline BSDFSample bsdf_sample(Material mat, float3 wo, float2 u, float uDiscrete) {
+    // uDiscrete is optional number only needed for some materials
     if (mat.type == MATERIAL_CONDUCTOR) {
         if (bsdf_is_delta(mat))
             return conductor_smooth_sample(mat.albedo, mat.conductorEta, mat.conductorK,

@@ -24,6 +24,7 @@
 #else
     #include <simd/simd.h>
     #include <cstdint>
+    #include <cfloat>
     #include <cmath>
     #include <algorithm>
     #define WST_DEVICE          // means nothing on the CPU

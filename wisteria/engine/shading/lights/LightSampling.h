@@ -13,10 +13,11 @@
 using namespace wst;
 
 struct LightSample {
-    float3   wi;    // refP to light, normalized
-    Spectrum Li;    // radiance at refP
-    float    pdf;   // solid angle, caller divides by numLights
-    float    dist;  // distance to the light
+    float3   wi;       // normalized direction from surface to light
+    Spectrum Li;
+    float    pdf;      // pdf of sampling point (from all lights)
+    float    dist;     // FLT_MAX if env
+    bool     isDelta;  // point or directional, a bsdf ray can never hit it
 };
 
 // uniform point on triangle ABC, one of numTri in the light mesh
@@ -35,7 +36,7 @@ inline LightSample light_sample_area(float3 A, float3 B, float3 C,
     float  dist    = length(toLight);
     float3 wi      = toLight / dist;
 
-    LightSample s;
+    LightSample s{};
     s.wi   = wi;
     s.dist = dist;
     s.pdf  = area_light_pdf(A, B, C, refP, lp, float(numTri));
@@ -44,24 +45,26 @@ inline LightSample light_sample_area(float3 A, float3 B, float3 C,
 }
 
 // point and directional lights only have one direction, so pdf = 1
-inline LightSample light_sample_point(float3 pos, Spectrum radiance, float3 refP)
+inline LightSample light_sample_point(float3 pos, Spectrum intensity, float3 refP)
 {
     float3 toLight = pos - refP;
     float  dist    = length(toLight);
     LightSample s;
-    s.wi   = toLight / dist;
-    s.Li   = radiance;
-    s.pdf  = 1.0f;
-    s.dist = dist;
+    s.wi      = toLight / dist;
+    s.Li      = intensity / (dist * dist);
+    s.pdf     = 1.0f;
+    s.dist    = dist;
+    s.isDelta = true;
     return s;
 }
 
 inline LightSample light_sample_directional(float3 dir, Spectrum radiance)
 {
     LightSample s;
-    s.wi   = -dir;
-    s.Li   = radiance;
-    s.pdf  = 1.0f;
-    s.dist = INFINITY;
+    s.wi      = -dir;
+    s.Li      = radiance;
+    s.pdf     = 1.0f;
+    s.dist    = FLT_MAX;
+    s.isDelta = true;
     return s;
 }

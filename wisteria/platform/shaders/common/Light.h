@@ -4,13 +4,14 @@
 //
 //  Created by celine on 2026-07-01.
 //
-//  Platform seam for light sampling for shaders to call
+//  light sampling for shaders to call
 //
 
 #pragma once
 #include <metal_stdlib>
 #include "../../../engine/shading/common/SharedTypes.h"
 #include "../../../engine/shading/lights/LightSampling.h"
+#include "../../../engine/shading/lights/EnvironmentSampling.h"
 
 using namespace metal;
 
@@ -34,6 +35,7 @@ inline LightSample light_sample_Li(Light L, InstanceData inst, uint numLights,
     switch (L.type) {
         case LIGHT_AREA: {
             uint   numTri = inst.indexCount / 3u;
+            // TODO: pick triangles based on surface area
             uint   j      = min(uint(triSel * float(numTri)), numTri - 1u);
             float3 A, B, C;
             fetch_light_triangle(inst, j, vertices, indices, A, B, C);
@@ -47,8 +49,35 @@ inline LightSample light_sample_Li(Light L, InstanceData inst, uint numLights,
             s = light_sample_directional(L.posOrDir, L.radiance);
             break;
         default:
-            s = LightSample{float3(0.0f), Spectrum(0.0f), 0.0f, 0.0f};
+            s = LightSample{};
     }
     s.pdf /= float(numLights);
+    return s;
+}
+
+// ENVIRONMENTS
+// Constant environment light
+inline Spectrum env_radiance(float radiance) {
+    return Spectrum(radiance);
+}
+
+// HDRI environment light
+inline Spectrum env_radiance(texture2d<float, access::sample> envTex, float2 uv) {
+    constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
+    return envTex.sample(skySampler, uv, level(0)).rgb;
+}
+
+// generate light sample for an environment
+inline LightSample light_sample_env(texture2d<float, access::sample> envTex,
+                                    device const float* marginal, device const float* conditional,
+                                    float2 uPixel, float2 uJitter)
+{
+    EnvSample es = env_sample(marginal, conditional, envTex.get_width(), envTex.get_height(),
+                              uPixel, uJitter);
+    LightSample s{};
+    s.wi   = es.wi;
+    s.Li   = env_radiance(envTex, es.uv);
+    s.pdf  = es.pdf;
+    s.dist = FLT_MAX;
     return s;
 }

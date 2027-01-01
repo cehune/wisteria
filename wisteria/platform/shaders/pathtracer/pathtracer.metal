@@ -35,15 +35,33 @@ constant uint kMinRRDepth = 3;
 // TODO: make this adjustable at runtime
 constant float kExposure = 0.0f;
 
-// Constant environment light
-inline Spectrum env_radiance(float radiance) {
-    return Spectrum(radiance);
-}
+// radiance from a light source 
+inline Spectrum direct_light(LightSample ls, Material mat, Frame frame, float3 wo, float3 hitP,
+                             instance_acceleration_structure accel)
+{
+    if (ls.pdf <= 0.0f || is_black(ls.Li)) return Spectrum(0.0f);
 
-// HDRI environment light. Nearest, because env_sample picks whole pixels by their own brightness
-inline Spectrum env_radiance(texture2d<float, access::sample> envTex, float2 uv) {
-    constexpr sampler skySampler(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
-    return envTex.sample(skySampler, uv, level(0)).rgb;
+    float3   wi = frame.toLocal(ls.wi);
+    Spectrum f  = bsdf_eval(mat, wo, wi);
+    if (is_black(f)) return Spectrum(0.0f);
+
+    // offset onto the side the shadow ray actually leaves from
+    float3 offN = (dot(ls.wi, frame.n) > 0.0f) ? frame.n : -frame.n;
+
+    ray shadowRay;
+    shadowRay.origin       = hitP + offN * 1e-3f;
+    shadowRay.direction    = ls.wi;
+    shadowRay.min_distance = 1e-4f;
+    shadowRay.max_distance = ls.dist - 1e-3f;
+
+    intersector<triangle_data, instancing> shadowIsect;
+    shadowIsect.accept_any_intersection(true);
+    if (shadowIsect.intersect(shadowRay, accel).type != intersection_type::none) return Spectrum(0.0f);
+
+    // bsdf rays can't hit a delta light, so there's nothing to share the weight with
+    float pBsdf = ls.isDelta ? 0.0f : bsdf_pdf(mat, wo, wi);
+    float w     = mis_weight(ls.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
+    return f * ls.Li * abs(cos_theta(wi)) / ls.pdf * w;
 }
 
 // linear HDR -> sRGB for the 8-bit display target, not affecting the accumulation buffer!!!
@@ -179,72 +197,24 @@ kernel void raytrace_kernel(
         Frame  frame = Frame::fromNormal(ns);
         float3 wo    = frame.toLocal(woW);
 
-        // --- NEE: sample one light, add direct contribution if unoccluded ---
-        // Skipped entirely for a delta material: it has zero probability of matching any
-        // light-sampled direction, so bsdf_eval/bsdf_pdf would just return 0 anyway --
-        // this avoids the wasted shadow ray.
-        if (!bsdf_is_delta(mat) && numLights > 0) {
-            uint         li    = min(uint(next_1d(rng) * float(numLights)), numLights - 1u);
-            Light        lt    = lights[li];
-            InstanceData lInst = instanceData[lt.instanceID];
+        // --- NEE: one light + the HDRI ---
+        // a perfect mirror/glass can never match a sampled light direction, so skip it
+        if (!bsdf_is_delta(mat)) {
+            if (numLights > 0) {
+                uint         li    = min(uint(next_1d(rng) * float(numLights)), numLights - 1u);
+                Light        lt    = lights[li];
+                InstanceData lInst = instanceData[lt.instanceID];
 
-            LightSample ls = light_sample_Li(lt, lInst, numLights, hitP,
-                                             next_1d(rng), next_2d(rng),
-                                             vertices, indices);
-
-            if (ls.pdf > 0.0f && !is_black(ls.Li)) {
-                // Offset onto the side the shadow ray actually leaves from.
-                float3 sOffN = (dot(ls.wi, ns) > 0.0f) ? ns : -ns;
-
-                ray shadowRay;
-                shadowRay.origin       = hitP + sOffN * 1e-3f;
-                shadowRay.direction    = ls.wi;
-                shadowRay.min_distance = 1e-4f;
-                shadowRay.max_distance = ls.dist - 1e-3f;
-
-                intersector<triangle_data, instancing> shadowIsect;
-                shadowIsect.accept_any_intersection(true);
-                auto shadowHit = shadowIsect.intersect(shadowRay, accel);
-
-                if (shadowHit.type == intersection_type::none) {
-                    float3   wiL   = frame.toLocal(ls.wi);
-                    Spectrum f     = bsdf_eval(mat, wo, wiL);
-                    float    cosL  = abs(cos_theta(wiL));
-                    float    pBsdf = bsdf_pdf(mat, wo, wiL);         // bsdf pdf for the light direction
-                    float    w     = mis_weight(ls.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
-                    L += throughput * f * ls.Li * cosL / ls.pdf * w;
-                }
+                LightSample ls = light_sample_Li(lt, lInst, numLights, hitP,
+                                                 next_1d(rng), next_2d(rng),
+                                                 vertices, indices);
+                L += throughput * direct_light(ls, mat, frame, wo, hitP, accel);
             }
-        }
-
-        // --- NEE: aim a second shadow ray at the HDRI ---
-        if (!bsdf_is_delta(mat) && hasEnvMap) {
-            float2    uPixel  = next_2d(rng);
-            float2    uJitter = next_2d(rng);
-            EnvSample es = env_sample(envMarginal, envConditional, envW, envH, uPixel, uJitter);
-
-            float3   wiL = frame.toLocal(es.wi);
-            Spectrum f   = bsdf_eval(mat, wo, wiL);
-
-            if (es.pdf > 0.0f && !is_black(f)) {
-                float3 sOffN = (dot(es.wi, ns) > 0.0f) ? ns : -ns;
-
-                ray shadowRay;
-                shadowRay.origin       = hitP + sOffN * 1e-3f;
-                shadowRay.direction    = es.wi;
-                shadowRay.min_distance = 1e-4f;
-                shadowRay.max_distance = INFINITY;   // the sky is behind everything
-
-                intersector<triangle_data, instancing> shadowIsect;
-                shadowIsect.accept_any_intersection(true);
-                auto shadowHit = shadowIsect.intersect(shadowRay, accel);
-
-                if (shadowHit.type == intersection_type::none) {
-                    Spectrum sky   = env_radiance(envTex, es.uv);
-                    float    pBsdf = bsdf_pdf(mat, wo, wiL);
-                    float    w     = mis_weight(es.pdf, pBsdf, STRATEGY_LIGHT, kIntegratorMode);
-                    L += throughput * f * sky * abs(cos_theta(wiL)) / es.pdf * w;
-                }
+            if (hasEnvMap) {
+                float2 uPixel  = next_2d(rng);
+                float2 uJitter = next_2d(rng);
+                LightSample ls = light_sample_env(envTex, envMarginal, envConditional, uPixel, uJitter);
+                L += throughput * direct_light(ls, mat, frame, wo, hitP, accel);
             }
         }
 
