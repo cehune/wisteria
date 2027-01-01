@@ -33,8 +33,19 @@ struct Material {
     wst::float3 conductorK;      // conductor extinction coefficient
     wst::uint_t hasComplexIOR;   // conductor choose fresnel or schlick
     wst::int_t baseColorTex;
-};
+    wst::int_t mediumID;         // interior Medium, -1 = none
+}; // sizeof = 96
 
+//medium
+struct Medium {
+    wst::float3 sigmaA;   // absorption
+    wst::float3 sigmaS;   // scattering
+}; // sizeof = 48
+
+struct ConductorIOR {
+    simd_float3 eta;   // real part index of refraction
+    simd_float3 k;     // extinction coefficient
+};
 struct CameraUniformsPT {
     wst::float3 origin;
     wst::float3 forward;

@@ -151,6 +151,7 @@ void PathTracerBackend::renderSamples(uint32_t n) {
         _accel.build(_device, _commandQueue, *_scene);
         _scene->buildMaterialBuffer(_device);
         _scene->buildLightBuffer(_device);
+        _scene->buildMediumBuffer(_device);
         _scene->buildTextureBuffer(_device);
         _accelBuilt = true;
     }
@@ -221,6 +222,8 @@ void PathTracerBackend::renderSamples(uint32_t n) {
             enc->setBytes(&dummy, sizeof(float), 12);
             enc->setBytes(&dummy, sizeof(float), 13);
         }
+
+        enc->setBuffer(_scene->mediumBuffer(), 0, 14);
 
         enc->dispatchThreads(threadsPerGrid, threadsPerGroup);
         enc->endEncoding();

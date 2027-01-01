@@ -50,6 +50,18 @@ void Scene::buildLightBuffer(MTL::Device* device) {
     }
 }
 
+void Scene::buildMediumBuffer(MTL::Device* device) {
+    if (_mediumBuffer) _mediumBuffer->release();
+    if (_media.empty()) { // prevent zero byte buffer
+        const Medium dummy{};
+        _mediumBuffer = device->newBuffer(&dummy, sizeof(Medium), MTL::ResourceStorageModeShared);
+    } else {
+        _mediumBuffer = device->newBuffer(_media.data(),
+                                          _media.size() * sizeof(Medium),
+                                          MTL::ResourceStorageModeShared);
+    }
+}
+
 uint32_t Scene::addMesh(const std::vector<Vertex>& verts,
                         const std::vector<uint32_t>& indices,
                         MTL::Device* device) {
@@ -122,17 +134,17 @@ void Scene::buildMaterial(Material& material, const ObjSubmesh& s, MTL::Device* 
     material.hasComplexIOR = 0;
     material.conductorEta  = simd_float3{0, 0, 0};
     material.conductorK    = simd_float3{0, 0, 0};
+    material.mediumID      = -1;
     if (s.metallic > 0.5f) {                 // metallic -> conductor (Kd reused as F0, Pr as roughness)
         material.type      = MATERIAL_CONDUCTOR;
         material.albedo    = s.albedo;
         material.roughness = s.roughness;
 
         // can use fresnel if ior is known, else just use schlick
-        ConductorPresets::IOR ior;
-        if (ConductorPresets::lookup(s.materialName, ior)) {
+        if (auto it = conductorPresets.find(s.materialName); it != conductorPresets.end()) {
             material.hasComplexIOR = 1;
-            material.conductorEta  = ior.eta;
-            material.conductorK    = ior.k;
+            material.conductorEta  = it->second.eta;
+            material.conductorK    = it->second.k;
         }
     } else if (s.dissolve < 1.0f) {
         // TODO: do a pbr thing with better material selection (new field or sumn)
@@ -140,6 +152,10 @@ void Scene::buildMaterial(Material& material, const ObjSubmesh& s, MTL::Device* 
         material.albedo    = s.albedo;
         material.roughness = s.roughness;
         material.eta       = s.ior;
+
+        // lookup medium by name
+        if (auto it = mediumPresets.find(s.materialName); it != mediumPresets.end())
+            material.mediumID = (int32_t)addMedium(it->second);
     } else {
         material.type      = MATERIAL_LAMBERTIAN;
         material.albedo    = s.albedo;

@@ -11,7 +11,7 @@
 #include "engine/scene/Core.hpp"
 #include "engine/scene/Material.hpp"
 #include "engine/io/MeshLoader.hpp"
-#include "engine/scene/ConductorPresets.hpp"
+#include "engine/scene/Presets.hpp"
 #include "SceneGeometryPool.hpp"
 #include "SceneEnvironment.hpp"
 #include "TextureLoader.hpp"
@@ -29,6 +29,7 @@ public:
         if (_materialBuffer) _materialBuffer->release();
         if (_lightBuffer)    _lightBuffer->release();
         if (_textureBuffer) _textureBuffer->release();
+        if (_mediumBuffer)  _mediumBuffer->release();
     }
 
     // Register geometry in the pool once; returns a mesh index. Instance it any
@@ -79,6 +80,12 @@ public:
     MTL::Buffer* lightBuffer() { return _lightBuffer; }
     void buildLightBuffer(MTL::Device* device);
 
+    // mediums
+    uint32_t addMedium(const Medium& m) { _media.push_back(m); return (uint32_t)_media.size() - 1; }
+    std::vector<Medium>& media() { return _media; }
+    MTL::Buffer* mediumBuffer() { return _mediumBuffer; }
+    void buildMediumBuffer(MTL::Device* device);
+
     // env
     SceneEnvironment& environment() { return _environment; }
     
@@ -99,6 +106,10 @@ private:
     // lights
     std::vector<Light> _lights;
     MTL::Buffer* _lightBuffer = nil;
+
+    // mediums
+    std::vector<Medium> _media;
+    MTL::Buffer* _mediumBuffer = nil;
 
     SceneEnvironment _environment;
 };
