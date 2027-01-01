@@ -14,7 +14,7 @@ newmtl light
 Kd 0.0 0.0 0.0
 Ke 15 12 8
 
-newmtl gold_metal
+newmtl gold
 Kd 1.00 0.78 0.34
 Pm 1.0
 Pr 0.15

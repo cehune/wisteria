@@ -14,6 +14,7 @@ static_assert(sizeof(CameraUniformsPT)     == 80, "CameraUniformsPT layout chang
 static_assert(sizeof(CameraUniformsRaster) == 64, "CameraUniformsRaster layout changed");
 static_assert(sizeof(Vertex)               == 80, "Vertex layout changed");
 static_assert(sizeof(Light)                == 48, "Light layout changed");
+static_assert(sizeof(Medium)               == 32, "Medium layout changed");
 
 AccelStructures::~AccelStructures() {
     for (auto* b : _blases) if (b) b->release();

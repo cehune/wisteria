@@ -73,6 +73,7 @@ kernel void raytrace_kernel(
     constant float&                       uniformSkyRadiance [[buffer(11)]],
     const device float*                   envMarginal    [[buffer(12)]],
     const device float*                   envConditional [[buffer(13)]],
+    const device Medium*                  media [[buffer(14)]],
     uint2                                 gid          [[thread_position_in_grid]])
 {
     uint W = outTex.get_width();
